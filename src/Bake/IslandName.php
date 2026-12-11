@@ -8,6 +8,7 @@ use Cake\Core\Plugin;
 use Cake\Utility\Inflector;
 use Interact\Discovery\Name;
 use InvalidArgumentException;
+
 use function Cake\Core\pluginSplit;
 
 /**
