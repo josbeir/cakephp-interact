@@ -8,6 +8,7 @@ use Cake\Utility\Inflector;
 use Interact\Attribute\Render;
 use InvalidArgumentException;
 use ReflectionClass;
+
 use function Cake\Core\pluginSplit;
 
 /**

@@ -12,6 +12,7 @@ use Interact\Island;
 use Interact\Pagination\PaginationProperty;
 use InvalidArgumentException;
 use ReflectionClass;
+
 use function Cake\Core\pluginSplit;
 
 /**

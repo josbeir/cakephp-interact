@@ -8,6 +8,7 @@ use Interact\Island;
 use Interact\IslandContext;
 use Interact\Runtime\SnapshotData;
 use InvalidArgumentException;
+
 use function Cake\I18n\__d;
 
 /**

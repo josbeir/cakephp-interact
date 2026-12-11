@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Interact\Upload;
 
 use Cake\Utility\Fs\Finder;
+
 use function Cake\I18n\__d;
 
 /**
