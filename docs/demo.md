@@ -62,6 +62,17 @@ Start with the [two-tab notification walkthrough](/guide/realtime#send-a-notific
 for a smaller example to build in your own application. The [streaming walkthrough](/guide/streaming#stream-a-report-with-progress)
 shows a report action without a realtime provider.
 
+## Inline rendering
+
+On `/playground`, try the
+[counter](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/CounterIsland.php),
+[server clock](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/ServerClockIsland.php)
+and [quick vote](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/QuickVoteIsland.php).
+Each class [returns its own HTML](/guide/islands#inline-rendering). The
+[task board template](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/templates/island/task_board.php)
+uses the same [expression helper](/reference/server#php-expression-helper) with
+HTML and FormHelper.
+
 ## Try the interactions
 
 Paths in the source column are relative to

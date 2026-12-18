@@ -32,4 +32,5 @@ $this->assign('title', 'Playground · Interact');
 <div class="widget-examples">
     <?= $this->Interact->render('MorphProtection') ?>
     <?= $this->Interact->render('EnhancedSelect') ?>
+    <?= $this->Interact->render('QuickVote') ?>
 </div>

@@ -16,7 +16,7 @@ to the current instance.
 3. Assign mount props and decode declared URL-bound state.
 4. Call `authorize(IslandContext $context)`.
 5. Call `mount()`.
-6. Call `viewData()` and render its native element or template.
+6. Call `viewData()`, then render the template, element or inline HTML.
 
 ## Update
 
@@ -166,6 +166,13 @@ public function viewData(): array
 
 Return PHP-only template variables for the current render. The
 [Properties page](/guide/state#viewdata) documents value visibility and naming.
+
+## render()
+
+An [inline island](/guide/islands#inline-rendering) returns its HTML from
+`render()` after `viewData()` and state export. Changing props, state, uploads,
+errors or events here can make the HTML disagree with the signed response.
+Interact rejects those changes. Actions that skip view work skip both methods.
 
 ## Rendering and disposal
 

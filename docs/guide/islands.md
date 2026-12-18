@@ -44,6 +44,38 @@ The path follows the class beneath `Island`, preserving namespace folders and
 underscoring the final class name after removing the `Island` suffix.
 See [class and template paths](/guide/conventions#island-classes-and-templates).
 
+## Inline rendering
+
+Define `render()` on the island to return its HTML without a template file.
+The mount call and generated root stay the same. Import
+`Interact\View\Helper\ServerHelper` and declare an `increment` action for this example.
+
+```php
+public function render(ServerHelper $server): string
+{
+    return <<<HTML
+        <button type="button" @click="{$server->call('increment')}">Add one</button>
+        HTML;
+}
+```
+
+See [Quickstart](/getting-started#declare-an-island) for the complete class and mount call.
+
+The [PHP expression helper](/reference/server#php-expression-helper) escapes its
+output for quoted HTML attributes. PHP interpolates other values directly.
+For text such as a label, import `use function Cake\Core\h;`, assign
+`$label = h($this->label);` and interpolate `{$label}`.
+
+Use `render(ServerHelper $server, TemplateView $view): string` to access
+[helpers, elements and computed data](/reference/rendering#inline-view-data).
+Keep `render()` read-only. The [lifecycle](/guide/lifecycle#render) prepares the
+island before calling it.
+
+Interact reserves `render()`, including inherited methods. It must be a public
+instance method with one of these signatures and cannot be an `#[Action]`.
+You can set `#[Render(tag: 'section')]`. Selecting a template or element alongside
+`render()` is a declaration error.
+
 ## Table access
 
 The base `Island` includes CakePHP's `LocatorAwareTrait`. Use the inherited
@@ -109,11 +141,11 @@ reuse an element, or change the generated root tag:
 #[Render(template: 'Articles/edit', tag: 'section')]
 ```
 
-| Argument   | Default | Description                                             |
-| ---------- | ------- | ------------------------------------------------------- |
-| `template` | `null`  | Native template; inferred when both targets are omitted |
-| `element`  | `null`  | Native CakePHP element                                  |
-| `tag`      | `'div'` | Generated root element                                  |
+| Argument   | Default | Description                                                      |
+| ---------- | ------- | ---------------------------------------------------------------- |
+| `template` | `null`  | Inferred unless an element or inline method supplies the content |
+| `element`  | `null`  | Native CakePHP element                                           |
+| `tag`      | `'div'` | Generated root element                                           |
 
 Declare at most one of `template` and `element`. Allowed root tags are `div`,
 `section`, `article`, `aside`, `main`, `nav`, `header`, `footer`, and `fieldset`.

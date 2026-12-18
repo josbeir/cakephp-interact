@@ -1,6 +1,6 @@
 ---
 title: Quickstart
-description: Build a working counter with a PHP action, a native CakePHP template, and a mount call in an existing page.
+description: Build a working counter with one PHP island class and a mount call in an existing CakePHP view.
 search: false
 ---
 
