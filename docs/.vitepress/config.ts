@@ -184,9 +184,9 @@ export default defineConfig({
         },
         {
           text: 'HTML directives',
-          link: '/directives/',
           collapsed: true,
           items: [
+            { text: 'All directives', link: '/directives/' },
             { text: 'x-interact:model', link: '/directives/model' },
             { text: 'x-interact:submit', link: '/directives/submit' },
             { text: 'x-interact:poll', link: '/directives/poll' },
@@ -200,18 +200,26 @@ export default defineConfig({
         },
         {
           text: '$server',
-          link: '/reference/server',
           collapsed: true,
           items: [
+            {
+              text: 'Properties and methods',
+              link: '/reference/server',
+              docFooterText: '$server',
+            },
             { text: 'Request lifecycle', link: '/reference/request-lifecycle' },
             { text: 'Requests and DOM updates', link: '/reference/browser' },
           ],
         },
         {
           text: 'PHP API',
-          link: '/api',
           collapsed: true,
           items: [
+            {
+              text: 'Attributes and hooks',
+              link: '/api',
+              docFooterText: 'PHP API',
+            },
             { text: 'Configuration', link: '/configuration' },
             { text: 'Conventions', link: '/guide/conventions' },
             { text: 'Rendering and helpers', link: '/reference/rendering' },
