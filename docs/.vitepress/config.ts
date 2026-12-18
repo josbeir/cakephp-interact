@@ -199,16 +199,22 @@ export default defineConfig({
           ],
         },
         {
-          text: 'API reference',
+          text: '$server',
+          link: '/reference/server',
           collapsed: true,
           items: [
-            { text: '$server', link: '/reference/server' },
-            { text: 'PHP API', link: '/api' },
+            { text: 'Request lifecycle', link: '/reference/request-lifecycle' },
+            { text: 'Requests and DOM updates', link: '/reference/browser' },
+          ],
+        },
+        {
+          text: 'PHP API',
+          link: '/api',
+          collapsed: true,
+          items: [
             { text: 'Configuration', link: '/configuration' },
             { text: 'Conventions', link: '/guide/conventions' },
             { text: 'Rendering and helpers', link: '/reference/rendering' },
-            { text: 'Request lifecycle', link: '/reference/request-lifecycle' },
-            { text: 'Requests and DOM updates', link: '/reference/browser' },
           ],
         },
         {

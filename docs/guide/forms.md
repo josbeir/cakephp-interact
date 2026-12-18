@@ -144,7 +144,7 @@ the errors with HTTP 422, makes them available as `$errors` and
 `$server.errors`, and suppresses success events. FormHelper reads the entity’s
 errors separately.
 
-## Rendering errors
+## Show validation errors next to a field {#rendering-errors}
 
 For an island with writable `title` state:
 

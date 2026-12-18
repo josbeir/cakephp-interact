@@ -10,9 +10,14 @@ keeps the page open and blocks duplicate submissions while the request runs.
 
 <span id="submit-an-editable-record"></span>
 
+<span id="supported-declaration"></span>
+<span id="options"></span>
+
 ## Usage
 
-For writable `title` state and an exposed `save()` action:
+Add `x-interact:submit="$server.call('save')"` to a native form. The directive
+requires an expression and takes no modifiers. This example assumes writable
+`title` state and a declared `save()` action.
 
 ::: code-group
 
@@ -57,7 +62,10 @@ to a writable array with `x-interact:model="data"`. See the [article form](/demo
 
 <span id="prevent-repeated-submission"></span>
 
-## Submission protection
+## Prevent double submission {#submission-protection}
+
+Use one submission handler per form. Leave off `@submit` when using
+`x-interact:submit`.
 
 Interact blocks repeated submissions of the same form until its expression
 settles, including time queued behind another request. It temporarily disables
@@ -66,7 +74,12 @@ editable; newer edits survive the response.
 
 Success, validation feedback, and request failures release the protection.
 Application-owned disabled states are preserved. Other forms and nested islands
-remain independent. Stable unique form IDs allow locks to follow replacements.
+remain independent. Give each form a stable, unique ID to keep it protected
+if an update replaces it.
+
+For an ordinary button, [disable it with `pending()`](/reference/server#disable-a-button-while-saving).
+Browser protection cannot guarantee exactly-once execution on the server.
+Interact never retries an action automatically.
 
 <span id="preview-without-saving"></span>
 
@@ -140,14 +153,3 @@ submitArticle() {
 
 Register this method in an [Alpine object](/guide/alpine#access-server-from-a-javascript-file),
 attach it inside the island, and use `x-interact:submit="submitArticle()"`.
-
-<span id="supported-declaration"></span>
-
-## Options
-
-The directive requires a native form and a non-empty expression. It accepts no
-modifiers. Do not add a second `@submit` handler to the same form.
-
-Ordinary `$server.call()` buttons remain repeatable unless the application
-chooses to disable them. Browser protection does not provide server-side
-exactly-once execution or automatic retries.

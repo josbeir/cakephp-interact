@@ -8,6 +8,9 @@ description: Declare, mount, and render interactive PHP regions in CakePHP.
 An island is a PHP class that renders part of a page and handles its updates.
 The [Quickstart counter](/getting-started) is a complete example.
 
+For a specific argument, see [`InteractHelper::render()` mount options](#mount-options)
+or [`#[Render]` template and element options](#render-options).
+
 ## Declaring an island
 
 Put the class in `src/Island/` and end its name with `Island`. For example,

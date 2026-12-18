@@ -10,9 +10,8 @@ description: Look up island state, actions, synchronization, activity, errors, a
 `$server` gives Alpine expressions and JavaScript access to an island's state
 and actions. It resolves to the nearest containing island.
 
-Use `$server.call('save')` to run an action and `$server.loading('save')`
-to show feedback. In PHP, [`ServerHelper`](#php-expression-helper) can
-generate the expressions for both.
+Use `@click="$server.call('save')"` to run a PHP action.
+[`ServerHelper`](#php-expression-helper) can generate the same expression in PHP.
 
 | Member                              | Description                                |
 | ----------------------------------- | ------------------------------------------ |
@@ -84,9 +83,19 @@ refresh; [`x-interact:poll`](/directives/poll) schedules periodic refreshes.
 
 <span id="show-queued-and-executing-work"></span>
 
-## pending()
+## $server.pending() {#pending}
 
-```html
+`$server.pending()` is true while a request is queued or running. Pass
+an action name to check just that action.
+
+### Disable a button while saving
+
+Bind `:disabled` to `$server.pending('save')`. The button becomes available
+again when the last matching request finishes.
+
+::: code-group
+
+```html [HTML]
 <button
   type="button"
   @click="$server.call('save')"
@@ -96,9 +105,21 @@ refresh; [`x-interact:poll`](/directives/poll) schedules periodic refreshes.
 </button>
 ```
 
-`pending()` becomes true immediately for matching accepted queued or executing
-work. Ordinary action buttons remain repeatable unless explicitly disabled;
-[`x-interact:submit`](/directives/submit) protects forms automatically.
+```php [FormHelper]
+<?= $this->Form->button('Save', [
+    'type' => 'button',
+    '@click' => '$server.call("save")',
+    ':disabled' => '$server.pending("save")',
+]) ?>
+```
+
+:::
+
+For a submit button, [`x-interact:submit`](/directives/submit#submission-protection)
+already prevents double submission. For a delayed progress message, use
+[`$server.loading()`](#loading).
+
+### Match a request
 
 | Query                                       | Matches                                          |
 | ------------------------------------------- | ------------------------------------------------ |
@@ -113,7 +134,7 @@ filters require a named action and its complete argument tuple. Scalar types are
 preserved, so `42` and `'42'` differ. Object key order is ignored. Unsent model
 debounce timers do not count.
 
-## loading()
+## $server.loading() {#loading}
 
 ```html
 <span role="status" x-show="$server.loading('save')" x-cloak>Saving…</span>
@@ -315,7 +336,7 @@ and terminal results. Applications own subscription authorization and cleanup.
 Connection failures do not pause ordinary island actions. Automatic refresh requests
 retain normal request feedback and failure handling. See [realtime subscriptions](/guide/realtime).
 
-## PHP expression helper
+## ServerHelper in PHP templates {#php-expression-helper}
 
 Use `$this->Server` in island templates and elements to generate Alpine expressions.
 [Inline rendering](/guide/islands#inline-rendering) receives the same

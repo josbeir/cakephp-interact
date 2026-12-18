@@ -18,6 +18,22 @@ Every five seconds the browser calls `$server.sync()`. PHP runs `viewData()`
 and renders the **whole island**, even if the directive is on just one section.
 The controller and `mount()` run only on the initial page load.
 
+<span id="supported-declaration-and-lifetime"></span>
+
+## Options and lifetime
+
+| Option                    | Effect                                                                  |
+| ------------------------- | ----------------------------------------------------------------------- |
+| `.10s` or `.500ms`        | Set the interval in seconds or milliseconds.                            |
+| [`.visible`](#visibility) | Poll only while the element is visible.                                 |
+| [Expression](#actions)    | Run an Alpine expression on each tick. The default is `$server.sync()`. |
+
+Use one poller per island, including one per nested island. Interact rejects
+multiple pollers in the same island, repeated modifiers and unknown options.
+Removing the element releases its timer and visibility observer.
+
+An explicit interval overrides the [configured default](/configuration#javascript-configuration).
+
 <span id="change-the-interval"></span>
 
 ## Intervals
@@ -110,16 +126,3 @@ retain normal draft and focus protections.
 Manual interactions follow the normal [error recovery rules](/guide/failures).
 Asynchronous polling functions must return their promise. Expression failures
 use normal island request feedback.
-
-<span id="supported-declaration-and-lifetime"></span>
-
-## Options and lifetime
-
-Use one poller per island. Nested islands own independent pollers. Removing a
-declaration or island releases its timer and visibility resources.
-
-The directive accepts one duration, optional `.visible`, and an optional Alpine
-expression. A blank expression synchronizes. Unknown/repeated modifiers and
-multiple declarations owned by one island are initialization errors.
-
-The default interval can be changed through [JavaScript configuration](/configuration#javascript-configuration). Explicit duration modifiers override it.

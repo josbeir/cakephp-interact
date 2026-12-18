@@ -65,10 +65,10 @@ match the PHP parameter types. If an argument identifies a record,
 <span id="show-progress-and-failures"></span>
 <span id="show-feedback-for-one-action"></span>
 
-## Request feedback
+## Show a loading message {#request-feedback}
 
-Disable the button as soon as its request queues. Show a message only if
-the request takes a little longer.
+`pending()` disables the button immediately. `loading()` waits 200 ms by
+default, so a quick response won’t flash a message.
 
 ```html
 <button

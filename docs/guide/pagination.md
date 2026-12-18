@@ -8,6 +8,28 @@ description: Declare typed paging state and native CakePHP settings for independ
 `#[Pagination]` lets CakePHP’s `PaginatorHelper` links update a list inside an
 island. Use `paginate()` on the query you would normally pass to a controller.
 
+```php
+use Interact\Attribute\Pagination;
+use Interact\Pagination\PaginationState;
+
+// Inside the island
+#[Pagination(settings: ['limit' => 20])]
+public PaginationState $paging;
+```
+
+## Pagination options
+
+| Attribute option | Default | Behavior                                                                        |
+| ---------------- | ------- | ------------------------------------------------------------------------------- |
+| `settings`       | `[]`    | Server-owned native numeric paginator settings.                                 |
+| `url`            | `false` | Bind every enabled field with `true`, or selected fields using an alias map.    |
+| `history`        | `false` | Push history for every bound field with `true`, or a list of bound field names. |
+| `editableLimit`  | `false` | Accept browser changes to the page size.                                        |
+| `defaults`       | `[]`    | Override the initial `page`, `sort`, or `direction` selection.                  |
+
+See [`paginate()` arguments and state](#configuration-and-state) for per-query
+overrides and the values available to PHP and Alpine.
+
 ## Minimal pagination
 
 This list shows 20 resources at a time. It assumes your application has a
@@ -333,14 +355,6 @@ Resolve queries and Tables through the application's normal locator.
 Per-call settings override attribute settings using CakePHP's shallow array precedence.
 Use per-call settings for request-dependent configuration, callbacks, or factory
 calls such as `SortField::desc()` that cannot be evaluated in an attribute.
-
-| Attribute option | Default | Behavior                                                                        |
-| ---------------- | ------- | ------------------------------------------------------------------------------- |
-| `settings`       | `[]`    | Server-owned native numeric paginator settings.                                 |
-| `url`            | `false` | Bind every enabled field with `true`, or selected fields using an alias map.    |
-| `history`        | `false` | Push history for every bound field with `true`, or a list of bound field names. |
-| `editableLimit`  | `false` | Accept browser changes to the page size.                                        |
-| `defaults`       | `[]`    | Override the initial `page`, `sort`, or `direction` selection.                  |
 
 Each property owns its settings and selection. Native `limit`, `maxLimit`, `order`,
 `finder`, per-repository settings, and `sortableFields` are supported. `className`

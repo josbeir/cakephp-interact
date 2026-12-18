@@ -21,6 +21,17 @@ description: Visit normal CakePHP pages without restarting Alpine or explicitly 
 
 The helper example uses CakePHP's HtmlHelper for links. Both examples keep a real `href` for native navigation.
 
+## Options
+
+| Modifier           | Behavior                                                                  |
+| ------------------ | ------------------------------------------------------------------------- |
+| `.hover`           | Prefetch after 60 ms of hover or focus                                    |
+| `.no-prefetch`     | Disable mouse-down and hover prefetching while retaining enhanced visits  |
+| `.preserve-scroll` | Retain current page scroll for the visit                                  |
+| `.trail`           | Mark the current page and URL ancestors with `data-interact-active-trail` |
+
+The directive accepts no expression. Combine modifiers when needed.
+
 ## Page requests
 
 Return a complete page from your usual CakePHP GET route. Keep the
@@ -219,14 +230,3 @@ Changes to policy directives, sources, nonce relationships, session identity, or
 Interact's document middleware records compatibility after application middleware has produced the response. Keep it outside middleware that changes document security headers. Headers added by later plugin or infrastructure middleware are not covered by its fingerprint; place the document middleware outside that middleware too, or use native navigation for those pages. Nonce markers must agree with the fetched response's actual CSP headers.
 
 Set [`Interact.navigationVersion`](/configuration#navigation-compatibility) when application-owned assets change incompatibly without changing a tracked head asset. The packaged runtime fingerprint is tracked automatically only when the helper includes that runtime. See [redirects](/guide/redirects-and-downloads).
-
-## Options
-
-| Modifier           | Behavior                                                                  |
-| ------------------ | ------------------------------------------------------------------------- |
-| `.hover`           | Prefetch after 60 ms of hover or focus                                    |
-| `.no-prefetch`     | Disable mouse-down and hover prefetching while retaining enhanced visits  |
-| `.preserve-scroll` | Retain current page scroll for the visit                                  |
-| `.trail`           | Mark the current page and URL ancestors with `data-interact-active-trail` |
-
-The directive accepts no expression. Combine modifiers when needed.
