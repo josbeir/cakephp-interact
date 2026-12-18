@@ -23,47 +23,29 @@ The helper example uses CakePHP's HtmlHelper for links. Both examples keep a rea
 
 ## Page requests
 
-The destination runs through its ordinary GET route, middleware, controller, authorization, and template. Return a complete HTML document with the Interact helper loaded and the layout's `script` block rendered, as in [installation](/installation). No navigation endpoint or client router is required.
+Return a complete page from your usual CakePHP GET route. Keep the
+[Interact helper and layout script block](/installation) on both pages.
+Middleware, authorization and the controller run for each visit.
 
-Page-owned islands mount fresh. Use [x-interact:persist](/directives/persist) to retain explicit layout regions and compatible embedded islands.
+Page islands mount afresh. To keep a player or sidebar open, mark its layout
+region with [`x-interact:persist`](/directives/persist).
 
-Modified clicks, downloads, external links, links targeting another browsing context, and same-page fragments keep native behavior. Forms are not intercepted. Failed assets, unsupported documents, changed session or security policy, and incompatible deployments fall back to native navigation. Actions are never automatically replayed.
+Modified clicks, downloads, external links, other browsing contexts,
+same-page fragments and forms keep their native behavior. The browser also
+takes over if assets fail, the document is unsupported, or the session,
+security policy or deployment becomes incompatible. Actions never replay automatically.
 
 ## Prefetching
 
-By default, an unmodified primary mouse-button press starts fetching the
-destination. Releasing the button over the link activates the visit; pressing
-alone never changes the page. Modified clicks, downloads, external links, and
-links targeting another browsing context keep their native behavior.
-
-Use `.hover` to start earlier:
+By default Interact starts fetching when you press the primary mouse button.
+The page changes only when you complete the click. To start sooner, add `.hover`.
 
 ```html
 <a href="/articles" x-interact:navigate.hover>Articles</a>
 ```
 
-`.hover` starts fetching after 60 ms of hover or keyboard focus. Leaving before that delay cancels the pending prefetch. Prefetched HTML remains inert: no scripts, islands, polling, uploads, or deferred mounts initialize.
-
-Mouse-down and its click share one navigation attempt. The click uses that
-attempt's response whether it is still downloading or has already finished,
-including responses with `no-store`, `no-cache`, or no explicit freshness.
-The result stays in memory only for that press and is consumed once. Releasing
-outside the link, dragging it, keyboard input, losing window focus, a changed
-link destination, or removing the link abandons the attempt. A mouse-up without
-a handled click also releases it.
-
-Hover, focus, mouse-down, and click share the same navigation attempt while
-the link remains hovered or focused. The click consumes the response once,
-including completed responses with `no-store`, `no-cache`, or no explicit
-freshness. Mouse-down takes ownership of the attempt until click or abandonment;
-focus following mouse-down does not start another request.
-
-Leaving or blurring the link, losing window focus, changing its destination,
-or removing it releases an unused hover attempt. After abandonment, completed
-responses remain available only when their Cache-Control permits explicit
-freshness, for at most 30 seconds. Uncached responses and abandoned pending
-requests are released. Navigation and island requests invalidate unused
-prefetched pages.
+Hover or keyboard focus starts the request after 60 ms. Leaving sooner cancels
+the timer. The prefetched page stays inactive until you visit it.
 
 Use `.no-prefetch` to disable mouse-down and hover prefetching for a link:
 
@@ -81,8 +63,25 @@ Use `.no-prefetch` to disable mouse-down and hover prefetching for a link:
 
 The link still uses enhanced navigation on click or keyboard activation.
 `.no-prefetch` takes precedence over `.hover` in either modifier order.
-Prefetching adds GET requests even when a user abandons a click; destination
-GET routes must remain safe.
+Keep GET routes safe to run even when the reader never follows the link.
+
+::: details How long does a prefetched response last?
+
+Hover, focus, mouse-down and click on the same link share one request.
+A press takes over from hover until the click or cancellation. The click
+consumes the response once, even with `no-store`, `no-cache` or no freshness
+information. Scripts, polling, uploads and deferred islands wait for the visit.
+
+Leaving or blurring the link ends an unused hover. Dragging, releasing
+outside, a release without a handled click or keyboard input ends a press.
+Either ends if the window loses focus or the link changes destination or disappears.
+
+After cancellation, only completed responses with explicit Cache-Control
+freshness can be reused, for at most 30 seconds. Interact discards pending
+requests and uncached responses. Navigation and island requests invalidate
+unused prefetched pages.
+
+:::
 
 ## Scroll and focus
 

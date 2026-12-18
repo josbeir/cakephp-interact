@@ -5,9 +5,10 @@ description: Organize island classes, native templates, shared elements, and plu
 
 # Conventions
 
-Interact resolves `Island` classes on demand from `src/Island/` and renders matching
-native PHP templates from `templates/island/`. No discovery or registration
-attribute is required.
+The mount name `Article/Editor` tells Interact which PHP class and template
+to load. The class lives in `src/Island/Article/EditorIsland.php`. Its default
+template is `templates/island/Article/editor.php`. With an [inline
+`render()`](/guide/islands#inline-rendering), you only need the class.
 
 ## Island classes and templates
 

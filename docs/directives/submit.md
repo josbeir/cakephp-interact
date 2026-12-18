@@ -5,8 +5,8 @@ description: Submit HTML forms through island actions and prevent repeated submi
 
 # x-interact:submit
 
-`x-interact:submit` handles a form submission without reloading the page.
-Its expression typically calls a PHP island action.
+`x-interact:submit` runs an expression when the user submits a form. It
+keeps the page open and blocks duplicate submissions while the request runs.
 
 <span id="submit-an-editable-record"></span>
 
@@ -48,15 +48,12 @@ For writable `title` state and an exposed `save()` action:
 
 :::
 
-The expression runs in Alpine scope and must include the call. `save()` needs
-[`#[Action]`](/guide/actions). The application owns validation and persistence;
-see the complete [article form](/demo#forms).
+Here `x-interact:model` supplies the edited title. `x-interact:submit` calls
+the [`save()` action](/guide/actions), where you validate and save the article.
+Unbound fields stay in the browser.
 
-Bind an entire native form with `x-interact:model="data"` when writable array
-`data` holds its draft. Names such as `title` and `comments[0][body]` then map to
-`data.title` and `data.comments.0.body`. See [whole-form binding](/directives/model#whole-forms).
-`x-interact:submit` invokes and protects the submission; by itself it does not
-collect unbound controls.
+For several fields, bind the [whole form](/directives/model#whole-forms)
+to a writable array with `x-interact:model="data"`. See the [article form](/demo#forms).
 
 <span id="prevent-repeated-submission"></span>
 

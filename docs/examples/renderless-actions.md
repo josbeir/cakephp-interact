@@ -1,6 +1,6 @@
 ---
 title: 'Renderless draft saves'
-description: Find this example in the demo and feature documentation.
+description: Skip rendering after an action.
 search: false
 ---
 
@@ -8,5 +8,7 @@ search: false
 <span id="files"></span>
 <span id="try-it"></span>
 
-See the [demo and source](/demo#renderless-actions) and the
-[feature documentation](/why).
+# Renderless draft saves {#example}
+
+- [Save a draft without replacing the editor in the demo](/demo#renderless-actions)
+- [Skip rendering after an action](/guide/actions#renderless-actions)

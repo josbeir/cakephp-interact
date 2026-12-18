@@ -155,12 +155,14 @@ tests and demos. Escape output, use Alpine shorthand, and preserve native form
 semantics. Do not suppress rules, weaken assertions, exclude production code, or
 add coverage-ignore annotations to reach a target.
 
-For feature documentation, start with a direct definition and minimal syntax.
-Keep one page per topic. Small control examples use HTML-first tabs with a
-FormHelper alternative. Keep short examples within the relevant feature or API page. Complete interactions
-live in `tests/test_app/` and are linked from [Demo](/demo). HTTP and browser tests
-exercise that same application; do not maintain a separate documentation app. Check snippets,
-behavior, links, and desktop/mobile navigation.
+Write for someone trying the feature in a CakePHP application. Start with
+the smallest example they can run and explain what they should see. Use
+HTML and FormHelper tabs for small controls, with HTML first. Link to the
+reference for options.
+
+Keep full workflows in `tests/test_app/` and link their source from
+[Demo](/demo). Run the [documentation checks](#documentation-and-releases),
+try the example and follow the links on both desktop and mobile.
 
 ## Release branches
 

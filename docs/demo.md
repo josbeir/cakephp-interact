@@ -5,12 +5,13 @@ description: Run the CakePHP Interact demo and explore its tested source.
 
 # Demo
 
-The demo in `tests/test_app/` is the runnable application used by Interact's HTTP
-and browser tests. It combines the features documented in the guides and API pages.
+The demo is the CakePHP application that runs in Interact’s HTTP and browser
+tests. [Browse the examples](#try-the-interactions) or run them locally.
 
 ## Run the demo
 
-Use PHP 8.5 with SQLite support, Node 24.11+ or Node 26+, and Docker.
+From a [repository checkout](https://github.com/josbeir/cakephp-interact),
+use PHP 8.5 with SQLite support, Composer, Node 24.11+ or Node 26+, and Docker.
 
 ```sh
 composer install
@@ -19,8 +20,47 @@ npm run build
 composer preview
 ```
 
-Open **http://127.0.0.1:8765**. Demo data seeds automatically. The session identity
-is for demonstration; applications supply their own authentication.
+Open **http://127.0.0.1:8765**. Edit an article, then search the list.
+The demo creates its own sample data and signs you in with a test identity.
+Use your own authentication in production.
+
+## Try the interactions
+
+Open a path on the demo server, then follow the source links to see how
+it works. In [the demo application](https://github.com/josbeir/cakephp-interact/tree/main/tests/test_app),
+look under `templates/island/` for island templates and `templates/` for the
+pages that mount them.
+
+| Interaction                                                                                                                                         | Source                                                                                                                                                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <span id="dependent-fields"></span>`/`<br>Search articles, save one editor, preserve another draft, and choose dependent fields                     | [Listing](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/Article/ListingIsland.php), [dependent fields](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/DependentSelectsIsland.php) |
+| <span id="forms"></span>`/forms`<br>Edit an article and its comments, check validation and save                                                     | [Form island](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/Article/FormIsland.php), [Table](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Model/Table/FormArticlesTable.php)           |
+| <span id="renderless-actions"></span>`/renderless`<br>Save drafts without replacing the view, with normal validation recovery                       | [Draft editor](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/DraftEditorIsland.php)                                                                                                                                |
+| <span id="widgets"></span><span id="polling"></span>`/playground`<br>Try counters, conditional forms, tasks, polling, widgets, and failure recovery | [Page mounts](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/templates/Articles/playground.php), [widget wrapper](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/resources/ts/enhanced-select.ts)        |
+| <span id="search"></span>`/search`<br>Filter 1,200 resources, sort, paginate, and restore URL state                                                 | [Search island](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/ResourceSearchIsland.php), [Table finders](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Model/Table/ResourcesTable.php)  |
+| <span id="multiple-paginators"></span>`/search/multiple`<br>Paginate Resources and Articles independently in one island                             | [Overview island](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/LibraryOverviewIsland.php), [Template](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/templates/island/library_overview.php) |
+| <span id="url-bindings"></span>`/demo/url-state`<br>Share filters and restore history without losing drafts                                         | [URL filters island](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/UrlFiltersIsland.php), [Template](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/templates/island/url_filters.php)        |
+| <span id="child-inputs"></span>`/composition`<br>Bind reusable child inputs and send reactive parent props                                          | [Parent](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/Composition/OrderIsland.php), [picker](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/Composition/PickerIsland.php)        |
+| <span id="uploads"></span>`/uploads`<br>Stage documents, manage attachments, validate, and save                                                     | [Upload island](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/DocumentUploadIsland.php), [application Form](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Form/DocumentForm.php)        |
+| <span id="lazy-loading"></span>`/loading`<br>Explore loading modes, custom placeholders, and nested preservation                                    | [Page mounts](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/templates/Loading/index.php)                                                                                                                                      |
+| <span id="navigation"></span>`/navigation`<br>Navigate ordinary CakePHP routes while preserving a layout notebook                                   | [Controller](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Controller/NavigationController.php), [page](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/templates/Navigation/index.php)              |
+| <span id="redirects-and-downloads"></span>`/outcomes`<br>Save and redirect, request an authorized download, and navigate explicitly                 | [Actions](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/ActionOutcomesIsland.php), [controller](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Controller/OutcomesController.php)        |
+| <span id="streaming"></span>`/streaming`<br>Stream text, native elements, and progress during one action                                            | [Report island](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/Streaming/ReportIsland.php), [template](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/templates/island/Streaming/report.php)  |
+| `/page`<br>Update a whole-page island while its layout stays in place                                                                               | [Controller](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Controller/ArticlesController.php)                                                                                                                             |
+
+See also [realtime messages](#realtime-demo), [events](#dynamic-events),
+[error recovery](#recovery) and [debugging](#debugging).
+
+## Inline rendering
+
+On `/playground`, try the
+[counter](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/CounterIsland.php),
+[server clock](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/ServerClockIsland.php)
+and [quick vote](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/QuickVoteIsland.php).
+Each class [returns its own HTML](/guide/islands#inline-rendering). The
+[task board template](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/templates/island/task_board.php)
+uses the same [expression helper](/reference/server#php-expression-helper) with
+HTML and FormHelper.
 
 ## Realtime demo
 
@@ -61,41 +101,6 @@ Tested source: [composer island](https://github.com/josbeir/cakephp-interact/blo
 Start with the [two-tab notification walkthrough](/guide/realtime#send-a-notification-to-two-tabs)
 for a smaller example to build in your own application. The [streaming walkthrough](/guide/streaming#stream-a-report-with-progress)
 shows a report action without a realtime provider.
-
-## Inline rendering
-
-On `/playground`, try the
-[counter](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/CounterIsland.php),
-[server clock](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/ServerClockIsland.php)
-and [quick vote](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/QuickVoteIsland.php).
-Each class [returns its own HTML](/guide/islands#inline-rendering). The
-[task board template](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/templates/island/task_board.php)
-uses the same [expression helper](/reference/server#php-expression-helper) with
-HTML and FormHelper.
-
-## Try the interactions
-
-Paths in the source column are relative to
-[`tests/test_app/`](https://github.com/josbeir/cakephp-interact/tree/main/tests/test_app).
-Matching templates live under `templates/island/`, with page mounts under
-`templates/`. Controllers use CakePHP routing attributes.
-
-| Interaction                                                                                                                                         | Source                                                                                                                                                                                                                                               |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`<br>Search articles, save one editor, preserve another draft, and choose dependent fields                                                        | [Listing](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/Article/ListingIsland.php), [dependent fields](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/DependentSelectsIsland.php) |
-| <span id="forms"></span>`/forms`<br>Bind article and comment drafts, render validation errors, and explicitly save                                  | [Form island](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/Article/FormIsland.php), [Table](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Model/Table/FormArticlesTable.php)           |
-| <span id="renderless-actions"></span>`/renderless`<br>Save drafts without replacing the view, with normal validation recovery                       | [Draft editor](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/DraftEditorIsland.php)                                                                                                                                |
-| <span id="widgets"></span><span id="polling"></span>`/playground`<br>Try counters, conditional forms, tasks, polling, widgets, and failure recovery | [Page mounts](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/templates/Articles/playground.php), [widget wrapper](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/resources/ts/enhanced-select.ts)        |
-| <span id="search"></span>`/search`<br>Filter 1,200 resources, sort, paginate, and restore URL state                                                 | [Search island](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/ResourceSearchIsland.php), [Table finders](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Model/Table/ResourcesTable.php)  |
-| <span id="multiple-paginators"></span>`/search/multiple`<br>Paginate Resources and Articles independently in one island                             | [Overview island](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/LibraryOverviewIsland.php), [Template](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/templates/island/library_overview.php) |
-| <span id="url-bindings"></span>`/demo/url-state`<br>Share nullable selections and nested filters; restore history without losing drafts             | [URL filters island](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/UrlFiltersIsland.php), [Template](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/templates/island/url_filters.php)        |
-| <span id="child-inputs"></span>`/composition`<br>Bind reusable child inputs and send reactive parent props                                          | [Parent](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/Composition/OrderIsland.php), [picker](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/Composition/PickerIsland.php)        |
-| <span id="uploads"></span>`/uploads`<br>Stage documents, manage attachments, validate, and save                                                     | [Upload island](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/DocumentUploadIsland.php), [application Form](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Form/DocumentForm.php)        |
-| <span id="lazy-loading"></span>`/loading`<br>Explore loading modes, custom placeholders, and nested preservation                                    | [Page mounts](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/templates/Loading/index.php)                                                                                                                                      |
-| <span id="navigation"></span>`/navigation`<br>Navigate ordinary CakePHP routes while preserving a layout notebook                                   | [Controller](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Controller/NavigationController.php), [page](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/templates/Navigation/index.php)              |
-| <span id="redirects-and-downloads"></span>`/outcomes`<br>Save and redirect, request an authorized download, and navigate explicitly                 | [Actions](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/ActionOutcomesIsland.php), [controller](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Controller/OutcomesController.php)        |
-| <span id="streaming"></span>`/streaming`<br>Stream text, native elements, and progress during one action                                            | [Report island](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Island/Streaming/ReportIsland.php), [template](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/templates/island/Streaming/report.php)  |
-| `/page`<br>Update a whole-page island while its layout stays in place                                                                               | [Controller](https://github.com/josbeir/cakephp-interact/blob/main/tests/test_app/src/Controller/ArticlesController.php)                                                                                                                             |
 
 ## Dynamic events
 

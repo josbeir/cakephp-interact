@@ -5,17 +5,17 @@ description: Declare typed paging state and native CakePHP settings for independ
 
 # Pagination
 
-`#[Pagination]` declares one typed paging selection and its native CakePHP paginator
-settings. `Island::paginate()` applies that selection to an application-owned query.
-Ordinary `PaginatorHelper` links update the owning island, including links built
-with custom helper templates. URL bindings are optional.
+`#[Pagination]` lets CakePHP’s `PaginatorHelper` links update a list inside an
+island. Use `paginate()` on the query you would normally pass to a controller.
 
 ## Minimal pagination
 
-Declare a `PaginationState` property. Interact initializes a fresh object before
-`initialize()` on every request; no constructor assignment or trait is required.
+This list shows 20 resources at a time. It assumes your application has a
+`ResourcesTable` with `id` and `title` columns.
 
-```php
+::: code-group
+
+```php [Island]
 <?php
 declare(strict_types=1);
 
@@ -27,7 +27,8 @@ use Interact\Island;
 use Interact\Pagination\PaginationState;
 
 /**
- * Renders a page from the application's Resources Table.
+ * Lists resources in pages of 20.
+ * File: src/Island/ResourcesIsland.php
  */
 class ResourcesIsland extends Island
 {
@@ -55,15 +56,15 @@ class ResourcesIsland extends Island
 }
 ```
 
-Use native helper calls in `templates/island/resources.php`:
-
-```php
+```php [Template]
 <?php
 declare(strict_types=1);
 
 use function Cake\Core\h;
 
 /**
+ * File: templates/island/resources.php
+ *
  * @var \Interact\View\TemplateView $this
  * @var \Interact\Pagination\PaginationState $paging
  * @var \Cake\Datasource\Paging\PaginatedInterface<int, \Cake\Datasource\EntityInterface> $resources
@@ -84,106 +85,15 @@ use function Cake\Core\h;
 </nav>
 ```
 
-Mount with `<?= $this->Interact->render('Resources') ?>`. This example assumes an
-application `Resources` Table with a `title` column. The [search example](/demo#search)
-includes a tested Table, SQLite schema, template, and mount call.
-
-## Configuration and state
-
-`paginate()` returns a native `PaginatedInterface` and accepts:
-
-- `$object`: a `RepositoryInterface` or `QueryInterface`.
-- `$settings`: optional native paginator overrides; defaults to `[]`.
-- `$paging`: the selected `PaginationState`; optional with one declaration.
-
-Resolve queries and Tables through the application's normal locator.
-Per-call settings override attribute settings using CakePHP's shallow array precedence.
-Use per-call settings for request-dependent configuration, callbacks, or factory
-calls such as `SortField::desc()` that cannot be evaluated in an attribute.
-
-| Attribute option | Default | Behavior                                                                        |
-| ---------------- | ------- | ------------------------------------------------------------------------------- |
-| `settings`       | `[]`    | Server-owned native numeric paginator settings.                                 |
-| `url`            | `false` | Bind every enabled field with `true`, or selected fields using an alias map.    |
-| `history`        | `false` | Push history for every bound field with `true`, or a list of bound field names. |
-| `editableLimit`  | `false` | Accept browser changes to the page size.                                        |
-| `defaults`       | `[]`    | Override the initial `page`, `sort`, or `direction` selection.                  |
-
-Each property owns its settings and selection. Native `limit`, `maxLimit`, `order`,
-`finder`, per-repository settings, and `sortableFields` are supported. `className`
-may select `Numeric` or a compatible numeric paginator subclass. `SimplePaginator`
-is unsupported. Use explicit query aliases and the mount's `urlPrefix` instead of
-native paginator `scope`.
-
-`PaginationState` has native typed PHP properties:
-
-| Member              | Default                     | Behavior                                                      |
-| ------------------- | --------------------------- | ------------------------------------------------------------- |
-| `page: int`         | `1`                         | Current page, normalized against available results.           |
-| `sort: string`      | `''`                        | Public sort key; an empty key uses configured ordering.       |
-| `direction: string` | `'asc'`                     | Accepted sort direction.                                      |
-| `limit: int`        | `settings['limit']` or `20` | Accepted page size; writable only with `editableLimit: true`. |
-
-Set a different initial selection with `defaults: ['sort' => 'title']`. For editable
-limits, the immutable initial page size comes from top-level `settings['limit']`;
-that writable selection takes precedence over per-call page-size defaults. Without
-`editableLimit`, the effective native settings choose the page size on each render.
-
-Templates receive the typed `$paging` object. PHP uses `$this->paging->page`;
-browser expressions use `$server.paging.page`, and model bindings use `paging.page`.
-Snapshots contain only the declared scalar selection under `paging`. The object,
-settings, queries, entities, counts, and results stay request-local. Ordinary State
-properties still reject arbitrary PHP objects. A paging property cannot also declare
-`State`, `Prop`, or `Upload`.
-
-Keep domain filtering, association access, and stable ordering in named Table
-finders. Pagination never persists application data.
-
-## Optional URL bindings
-
-Without `url`, paging stays in signed state. Reloading starts from application defaults.
-Opt into conventional flat query keys and Back/Forward history:
-
-```php
-#[Pagination(
-    settings: ['limit' => 20],
-    url: true,
-    history: true,
-)]
-public PaginationState $paging;
+```php [Mount]
+<?= $this->Interact->render('Resources') ?>
 ```
 
-For example, `$this->paging->page` maps to `?page=2`. Customize keys independently
-of the PHP property name:
+:::
 
-```php
-#[Pagination(
-    settings: [
-        'limit' => 20,
-        'maxLimit' => 50,
-    ],
-    url: [
-        'page' => 'p',
-        'sort' => 'order',
-        'direction' => 'dir',
-        'limit' => 'pageSize',
-    ],
-    history: ['page', 'limit'],
-    editableLimit: true,
-)]
-public PaginationState $paging;
-```
-
-An alias map binds only its listed fields. History can reference only URL-bound
-fields, and aliases must be unique across all URL declarations in the island.
-The mount's `urlPrefix` applies to each alias: `urlPrefix: 'articles'` makes `p`
-become `articles_p`. See [URL state](/guide/url-state) for history behavior.
-
-When any enabled paging field lacks a URL binding, generated links use opaque
-fragment targets and require JavaScript to apply the complete selection. Those
-fragments never encode non-URL values. Opening such a link in a new tab uses the
-application defaults for unbound fields. Bind every enabled paging field when
-links must restore the complete listing through a normal GET without JavaScript.
+Click **Next** to load the second page. Interact remembers the page in
+`$paging` and reruns the query. Only the selection travels with the browser.
+See the [search demo](/demo#search) for a working Table and dataset.
 
 ## Sorting
 
@@ -256,6 +166,52 @@ on page one. Corrected values reach the PHP object, template, signed snapshot,
 and URL bindings. An out-of-bounds read is rerun once at the calculated last page;
 actions are never replayed. Renderless actions skip queries and normalization until
 the next rendered update.
+
+## Optional URL bindings
+
+Without `url`, paging stays in signed state. Reloading starts from application defaults.
+Opt into conventional flat query keys and Back/Forward history:
+
+```php
+#[Pagination(
+    settings: ['limit' => 20],
+    url: true,
+    history: true,
+)]
+public PaginationState $paging;
+```
+
+For example, `$this->paging->page` maps to `?page=2`. Customize keys independently
+of the PHP property name:
+
+```php
+#[Pagination(
+    settings: [
+        'limit' => 20,
+        'maxLimit' => 50,
+    ],
+    url: [
+        'page' => 'p',
+        'sort' => 'order',
+        'direction' => 'dir',
+        'limit' => 'pageSize',
+    ],
+    history: ['page', 'limit'],
+    editableLimit: true,
+)]
+public PaginationState $paging;
+```
+
+An alias map binds only its listed fields. History can reference only URL-bound
+fields, and aliases must be unique across all URL declarations in the island.
+The mount's `urlPrefix` applies to each alias: `urlPrefix: 'articles'` makes `p`
+become `articles_p`. See [URL state](/guide/url-state) for history behavior.
+
+When any enabled paging field lacks a URL binding, generated links use opaque
+fragment targets and require JavaScript to apply the complete selection. Those
+fragments never encode non-URL values. Opening such a link in a new tab uses the
+application defaults for unbound fields. Bind every enabled paging field when
+links must restore the complete listing through a normal GET without JavaScript.
 
 ## Native templates and links
 
@@ -363,3 +319,55 @@ Independent island instances can still use mount prefixes:
 ```
 
 Their conventional page keys become `articles_page` and `products_page`.
+
+## Configuration and state
+
+Interact creates a fresh `PaginationState` before `initialize()` on every request.
+`paginate()` returns a native `PaginatedInterface` and accepts:
+
+- `$object`: a `RepositoryInterface` or `QueryInterface`.
+- `$settings`: optional native paginator overrides; defaults to `[]`.
+- `$paging`: the selected `PaginationState`; optional with one declaration.
+
+Resolve queries and Tables through the application's normal locator.
+Per-call settings override attribute settings using CakePHP's shallow array precedence.
+Use per-call settings for request-dependent configuration, callbacks, or factory
+calls such as `SortField::desc()` that cannot be evaluated in an attribute.
+
+| Attribute option | Default | Behavior                                                                        |
+| ---------------- | ------- | ------------------------------------------------------------------------------- |
+| `settings`       | `[]`    | Server-owned native numeric paginator settings.                                 |
+| `url`            | `false` | Bind every enabled field with `true`, or selected fields using an alias map.    |
+| `history`        | `false` | Push history for every bound field with `true`, or a list of bound field names. |
+| `editableLimit`  | `false` | Accept browser changes to the page size.                                        |
+| `defaults`       | `[]`    | Override the initial `page`, `sort`, or `direction` selection.                  |
+
+Each property owns its settings and selection. Native `limit`, `maxLimit`, `order`,
+`finder`, per-repository settings, and `sortableFields` are supported. `className`
+may select `Numeric` or a compatible numeric paginator subclass. `SimplePaginator`
+is unsupported. Use explicit query aliases and the mount's `urlPrefix` instead of
+native paginator `scope`.
+
+`PaginationState` has native typed PHP properties:
+
+| Member              | Default                     | Behavior                                                      |
+| ------------------- | --------------------------- | ------------------------------------------------------------- |
+| `page: int`         | `1`                         | Current page, normalized against available results.           |
+| `sort: string`      | `''`                        | Public sort key; an empty key uses configured ordering.       |
+| `direction: string` | `'asc'`                     | Accepted sort direction.                                      |
+| `limit: int`        | `settings['limit']` or `20` | Accepted page size; writable only with `editableLimit: true`. |
+
+Set a different initial selection with `defaults: ['sort' => 'title']`. For editable
+limits, the immutable initial page size comes from top-level `settings['limit']`;
+that writable selection takes precedence over per-call page-size defaults. Without
+`editableLimit`, the effective native settings choose the page size on each render.
+
+Templates receive the typed `$paging` object. PHP uses `$this->paging->page`;
+browser expressions use `$server.state.paging.page`, and model bindings use `paging.page`.
+Snapshots contain only the declared scalar selection under `paging`. The object,
+settings, queries, entities, counts, and results stay request-local. Ordinary State
+properties still reject arbitrary PHP objects. A paging property cannot also declare
+`State`, `Prop`, or `Upload`.
+
+Keep domain filtering, association access, and stable ordering in named Table
+finders. Pagination never persists application data.

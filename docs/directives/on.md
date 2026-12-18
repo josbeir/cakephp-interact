@@ -5,8 +5,9 @@ description: React to named realtime and streamed events within the owning islan
 
 # x-interact:on
 
-`x-interact:on:event` evaluates an Alpine expression when the owning island
-receives a matching realtime notification or streamed event.
+`x-interact:on:event` runs an Alpine expression when this island receives a
+named event from a stream or realtime subscription. Replace `event` with the
+name your PHP code sends.
 
 ```html
 <div

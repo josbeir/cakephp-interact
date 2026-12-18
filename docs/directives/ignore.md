@@ -7,8 +7,8 @@ description: Preserve JavaScript-managed markup during server-rendered updates.
 
 # x-interact:ignore
 
-`x-interact:ignore` prevents server updates from changing an existing element's
-attributes and contents.
+Put `x-interact:ignore` around markup that a JavaScript library manages.
+For example, a chart can keep its canvas while PHP updates the totals beside it.
 
 ```html
 <div id="orders-chart" x-interact:ignore>
@@ -16,8 +16,8 @@ attributes and contents.
 </div>
 ```
 
-Use it for markup managed by a chart, editor, map, or enhanced input. Other island
-content still updates. Put the directive below the island root.
+Place the wrapper inside the island, below its root. While the wrapper
+remains in the page, server updates leave its attributes and contents alone.
 
 <span id="keep-alpine-behavior-active"></span>
 
@@ -43,7 +43,8 @@ owns the markup. See [Alpine and Interact](/guide/alpine#template-expressions).
 
 ## Custom inputs
 
-Keep the modelable wrapper outside the ignored markup:
+Bind the value on an outer wrapper. Leave only the library’s own markup
+inside the ignored element, so PHP can still update validation messages.
 
 ```html
 <div

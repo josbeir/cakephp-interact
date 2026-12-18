@@ -7,8 +7,8 @@ description: Compose independent child islands with reactive props, modelable va
 
 # Nested islands
 
-Nested islands keep their own state, requests, and input drafts when a parent
-island refreshes.
+A child island keeps its own draft when its parent refreshes. For example, a
+reader can edit one article while the surrounding list changes order.
 
 <span id="give-each-editor-an-identity"></span>
 
@@ -31,17 +31,15 @@ The child declares `articleId` with `#[Prop]`. `Article/Editor` resolves to
 
 ## Keys
 
-Keys must be unique among siblings and stable between renders. Use record IDs,
-rather than positions in a result list. A matching child keeps its draft and
-browser instance when the parent refreshes.
+Use a stable key that is unique among siblings. A record ID follows the article
+when the list changes order. A row number would follow its position.
 
-Changing a child's island name, ordinary props, URL prefix, or model-binding configuration
-requires a new key. Reactive prop and bound value changes retain the existing child.
-Include a revision when
-you intentionally want a fresh mount. Removing a child disposes it; showing it
-again creates a new instance.
+Give the child a new key when its island name, ordinary props, URL prefix or
+model bindings change. Adding a revision to the key forces a fresh mount.
+Removing a child also discards its draft.
 
-See [JavaScript configuration](/configuration#javascript-configuration) for shared timing defaults.
+To keep the child mounted, use a [reactive prop](#reactive-props) to pass
+changes down or a [modelable input](#modelable-child-inputs) to send edits back.
 
 ## Reactive props
 

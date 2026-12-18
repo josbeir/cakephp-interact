@@ -7,8 +7,8 @@ description: Request queueing, draft preservation, nested ownership, and browser
 
 # Requests and DOM updates
 
-Interact queues requests per island and applies accepted responses as HTML
-updates or renderless state updates. These rules are shared by actions, models, forms, polling, and uploads.
+Each island has its own request queue. If you type while a save is in
+progress, the response updates the island and preserves the newer edits.
 
 <span id="native-attributes"></span>
 <span id="alpine-directives"></span>
@@ -18,12 +18,12 @@ updates or renderless state updates. These rules are shared by actions, models, 
 
 ## Request queue
 
-Observe queueing, response application, timings, and completion through the
-[public request lifecycle events](/reference/request-lifecycle).
+One request runs at a time in each island. Actions run in order. Interact
+combines pending synchronizations. An action includes the current field values
+even if a debounce timer is running or the input still has focus.
 
-One request executes at a time per island. Actions queue in order; pending
-synchronization coalesces. Different islands operate independently. Actions
-capture current controls, including edits not yet sent by blur or debounce.
+Use [request events](/reference/request-lifecycle) to measure time spent
+waiting, fetching and applying the response.
 
 [`$server.pending()`](/reference/server#pending) includes queued and executing
 work. `busy` and island-root `aria-busy` describe executing work.

@@ -150,11 +150,16 @@ Required Composer scripts:
 
 ## Documentation style
 
+- Write for a CakePHP developer who is new to Interact and Alpine. Start with a task they can try and tell them what they should see. Introduce the terms they need as they appear.
+- Keep ordinary usage together. Put variations after the working example and document detailed contracts once in the relevant reference. Keep security checks, escaping and the distinction between editing and saving beside the code they affect.
+- Use the inline counter to teach the basics and an article editor for form workflows. Prefer `<<<HTML` for small inline examples and native templates when markup or branching grows.
+- Read the finished page in context. Cut repeated setup, comments that narrate syntax, lists of unrelated links and descriptions of framework internals that do not change what the reader does. Give beginners a clear next step.
+
 - Use imported Table class references such as `ArticlesTable::class` in every `fetchTable()` example, including linked demo source.
 - Describe the current API and behavior directly. Add version-history notes, introduction dates, migration comparisons, or descriptions of former behavior only when the user explicitly requests them. Keep supported-version requirements and compatibility information focused on current setup.
 - Keep `README.md` a concise introduction and entry point to the documentation. Include the purpose, current compatibility/status, a small set of useful documentation links, and the license. Put installation steps, extended examples, demo commands, API contracts, troubleshooting, and contributor workflows in the docs rather than duplicating them in the README.
 - Start feature and API pages with a direct definition of what the feature does, then minimal syntax, behavior, variations, and options. Use concrete API names and headings; avoid motivational introductions, narrative filler, repeated setup, and text that only restates code. Keep one canonical page per topic and link to it from related pages.
-- Open the documentation on Quickstart and keep the product overview on https://www.cakeinteract.dev/. Show cooperating PHP classes, elements, and mount calls in labeled code tabs. Use short role-based tab labels such as Island, Element, Table, and Mount instead of file paths; identify example file paths in PHP docblocks where needed. Identify imports, prerequisites, and application-supplied data.
+- Open the documentation with a brief introduction, a concrete interaction and links to the main features. Keep Installation and Quickstart one click away. Show cooperating PHP classes, elements, and mount calls in labeled code tabs. Use short role-based tab labels such as Island, Element, Table, and Mount instead of file paths; identify example file paths in PHP docblocks where needed. Identify imports, prerequisites, and application-supplied data.
 - Give new users a complete path from installation to a working interaction. Keep development-package and browser-asset requirements visible rather than hiding them in optional details.
 - Use conventional application/plugin island names consistently in rendering examples. Make the ownership of props, writable drafts, computed data, authorization, and persistence explicit where relevant.
 - Prefer VitePress navigation, local search, code groups, callouts, and optional details over custom components. Reserve callouts for actionable caveats; omit line numbers unless useful.

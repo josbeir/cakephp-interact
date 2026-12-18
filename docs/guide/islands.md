@@ -5,132 +5,129 @@ description: Declare, mount, and render interactive PHP regions in CakePHP.
 
 # Islands
 
-An island is a PHP class that renders a part of a page and handles its updates
-without a full page reload.
-
-[How it works](/how-it-works) shows how a hosting view, island classes, and island
-templates connect, and what happens when the browser sends an update.
+An island is a PHP class that renders part of a page and handles its updates.
+The [Quickstart counter](/getting-started) is a complete example.
 
 ## Declaring an island
 
-Extend `Interact\Island` and use the `Island` class suffix. Interact resolves
-classes on demand through CakePHP's application/plugin class conventions.
+Put the class in `src/Island/` and end its name with `Island`. For example,
+`src/Island/CounterIsland.php` contains `App\Island\CounterIsland`. Extend
+`Interact\Island` and declare the state and actions the browser can use.
+
+## Mounting
+
+Place this line in the CakePHP view where you want the counter.
 
 ```php
-<?php
-declare(strict_types=1);
+<?= $this->Interact->render('Counter') ?>
+```
 
-namespace App\Island\Article;
+The helper creates a new counter and returns its HTML. On later clicks
+Interact restores the count and calls the action. The controller and page
+layout only run for the initial page request.
 
-use Interact\Island;
+### Passing initial values
 
-/**
- * Renders the article editor through its matching island template.
- */
-class EditorIsland extends Island
+To start at a particular count, add a prop to `CounterIsland` and copy it
+into the existing `$count` property when the island first appears.
+
+::: code-group
+
+```php [Island]
+use Interact\Attribute\Prop;
+
+// Inside CounterIsland
+#[Prop]
+public int $initial = 0;
+
+public function mount(): void
 {
+    $this->count = $this->initial;
 }
 ```
 
-Mount this class with `render('Article/Editor')`. It renders
-`templates/island/Article/editor.php` without a registration attribute.
-`render('article/editor')` selects the same class. Use names such as
-`Commerce.Article/Editor` for loaded plugins and `Acme/Commerce.Article/Editor`
-for vendor-namespaced plugins. See [Conventions](/guide/conventions).
+```php [Mount]
+<?= $this->Interact->render('Counter', props: ['initial' => 5]) ?>
+```
 
-## Template convention
+:::
 
-The path follows the class beneath `Island`, preserving namespace folders and
-underscoring the final class name after removing the `Island` suffix.
-See [class and template paths](/guide/conventions#island-classes-and-templates).
+Pass values explicitly. Each island has its own view variables, even when
+the page already has a variable with the same name.
+
+### Repeated islands
+
+Give each counter its own stable key. Click the first button and only the
+first count changes.
+
+```php
+<?= $this->Interact->render('Counter', key: 'first') ?>
+<?= $this->Interact->render('Counter', key: 'second') ?>
+```
+
+In a loop, use a record ID that stays with the item when you reorder the list.
+If both counters write to the URL, give each a distinct
+[`urlPrefix`](/guide/url-state#independent-islands).
 
 ## Inline rendering
 
-Define `render()` on the island to return its HTML without a template file.
-The mount call and generated root stay the same. Import
-`Interact\View\Helper\ServerHelper` and declare an `increment` action for this example.
+For a few lines of markup, return HTML directly from the class.
+Import `Interact\View\Helper\ServerHelper` at the top of the file.
 
 ```php
 public function render(ServerHelper $server): string
 {
     return <<<HTML
+        <p aria-live="polite">Count: {$this->count}</p>
         <button type="button" @click="{$server->call('increment')}">Add one</button>
         HTML;
 }
 ```
 
-See [Quickstart](/getting-started#declare-an-island) for the complete class and mount call.
+The [PHP helper](/reference/server#php-expression-helper) escapes its output
+for quoted HTML attributes. Escape user text yourself. For example, import
+`use function Cake\Core\h;`, assign `$label = h($this->label);` and put
+`{$label}` in the HTML.
 
-The [PHP expression helper](/reference/server#php-expression-helper) escapes its
-output for quoted HTML attributes. PHP interpolates other values directly.
-For text such as a label, import `use function Cake\Core\h;`, assign
-`$label = h($this->label);` and interpolate `{$label}`.
+Keep `render()` read-only. Interact reserves this public instance method,
+including inherited versions. It cannot be an `#[Action]`. You can add
+[`TemplateView $view`](/reference/rendering#inline-view-data) as a second
+parameter to access elements, helpers and computed data.
 
-Use `render(ServerHelper $server, TemplateView $view): string` to access
-[helpers, elements and computed data](/reference/rendering#inline-view-data).
-Keep `render()` read-only. The [lifecycle](/guide/lifecycle#render) prepares the
-island before calling it.
+## Template convention
 
-Interact reserves `render()`, including inherited methods. It must be a public
-instance method with one of these signatures and cannot be an `#[Action]`.
-You can set `#[Render(tag: 'section')]`. Selecting a template or element alongside
-`render()` is a declaration error.
+Use a separate template when the markup grows or your package doesn’t
+include `ServerHelper`. In the [Quickstart counter](/getting-started), leave out `render()`
+and the `ServerHelper` import. Keep the state, action and mount call.
 
-## Table access
-
-The base `Island` includes CakePHP's `LocatorAwareTrait`. Use the inherited
-`fetchTable()` with the application's Table class:
+Save this as `templates/island/counter.php`.
 
 ```php
-use App\Model\Table\ArticlesTable;
+<?php
+declare(strict_types=1);
 
-$articles = $this->fetchTable(ArticlesTable::class);
+/** @var int $count */
+?>
+<p aria-live="polite">Count: <?= (string)$count ?></p>
+<button type="button" @click="$server.call('increment')" :disabled="$server.busy">
+    Add one
+</button>
+<p role="alert" x-text="$server.error ? $server.error.message : ''"></p>
 ```
 
-Assign typed Table properties in [`initialize()`](/guide/lifecycle#initialize)
-when several hooks need them. A no-argument `fetchTable()` requires a configured
-protected `$defaultTable` property. Keep domain queries in Table finders and
-authorize protected resource access before querying.
+In plain HTML, `$server` belongs to Alpine. To build an expression in PHP,
+use `$this->Server`. The template receives `$count` on each render.
 
-`getTableLocator()` uses the application's native Table locator by default.
-`setTableLocator($locator)` selects a locator for that island instance, including
-in tests. Table and locator references stay on the server; they are excluded
-from transported state and browser-callable actions.
+::: details How does Interact find my template?
+`Article/Editor` resolves to `App\Island\Article\EditorIsland` and
+`templates/island/Article/editor.php`. `article/editor` resolves to the same
+class. The helper also accepts a class reference such as `EditorIsland::class`.
 
-## Request access
+<span id="plugin-templates-and-overrides"></span>
 
-`getRequest()` returns the current CakePHP `ServerRequest`, including its session
-and middleware attributes:
-
-```php
-$language = $this->getRequest()->getSession()->read('Config.language', 'en');
-```
-
-The runtime assigns the request before `initialize()` on every fresh instance,
-including loading placeholders and subscription renewals. It stays outside
-transported state. During an update, this is the Interact endpoint's request;
-`getData()` contains the transport envelope. Read bound field values from island
-state instead.
-
-For manually constructed islands, use `setRequest($request)` before hooks that
-access the request. `getRequest()` throws `LogicException` when none is assigned.
-
-## Logging
-
-Islands include CakePHP's `LogTrait`. Use `log()` with the application's existing
-log configuration, levels, and scopes:
-
-```php
-$this->log('Article saved.', 'info', ['articleId' => $article->id]);
-```
-
-This helper is server-side only; it is not a browser-callable action.
-
-## Plugin templates and overrides
-
-Plugin islands use their owning plugin's templates. Applications override them
-through CakePHP's `templates/plugin/PluginName/` directory. See
-[plugin templates and overrides](/guide/conventions#plugin-templates-and-overrides).
+Use `Commerce.Article/Editor` for a loaded plugin. See
+[Conventions](/guide/conventions) for names, plugin overrides and shared elements.
+:::
 
 ## Render options
 
@@ -151,17 +148,15 @@ Declare at most one of `template` and `element`. Allowed root tags are `div`,
 `section`, `article`, `aside`, `main`, `nav`, `header`, `footer`, and `fieldset`.
 Props, state, uploads, and actions retain their explicit declaration attributes.
 
-## Mounting
+An inline island can use `#[Render(tag: 'section')]`. Choosing a template or
+element as well as defining `render()` is an error.
 
-Render an island from a normal CakePHP template:
+### Templates and page islands
 
-```php
-<?= $this->Interact->render('Article/Form') ?>
-```
+To reuse an entire controller action template, follow [Page islands](/guide/page-islands).
+An embedded island must use different content from the template that mounts it.
 
-`InteractHelper::render()` also accepts [class references](/guide/conventions#class-references),
-such as `render(EditorIsland::class)`, and returns the island's HTML. [Installation](/installation) configures the helper
-and browser runtime. [Quickstart](/getting-started) contains a complete counter.
+## Mount options
 
 | Argument      | Default       | Description                                                           |
 | ------------- | ------------- | --------------------------------------------------------------------- |
@@ -173,51 +168,22 @@ and browser runtime. [Quickstart](/getting-started) contains a complete counter.
 | `placeholder` | `null`        | Custom placeholder element for a deferred mount                       |
 | `model`       | `null`        | Parent writable path or named mappings for modelable child values     |
 
-See [lazy loading](/guide/lazy-loading) for loading modes and placeholders.
-See [nested islands](/guide/nesting#modelable-child-inputs) for child model bindings.
+### Defer an embedded island
+
+Use `loading: 'lazy'` to wait until the island is visible. See
+[Lazy loading](/guide/lazy-loading) for placeholders and manual loading,
+and [Nested islands](/guide/nesting) for child inputs.
 
 ### Helper options
 
-See [helper configuration](/configuration#existing-helper-options) for defaults,
-asset inclusion, endpoint, scope, and document metadata. Scoped routes are
-covered in [custom endpoints](/security#custom-endpoints).
+Set [helper defaults](/configuration#existing-helper-options) for assets,
+scope, the update endpoint and document metadata.
 
-## Passing initial values
+<span id="table-access"></span>
+<span id="request-access"></span>
+<span id="logging"></span>
 
-Declare mount parameters with [`#[Prop]`](/guide/state#prop), then pass them
-explicitly:
+### CakePHP services
 
-```php
-<?= $this->Interact->render('Article/Editor', props: ['articleId' => 7]) ?>
-```
-
-Controller view variables are not automatically available inside an island.
-Provide render data through properties or `viewData()`.
-
-## Repeated islands
-
-Give repeated instances unique stable keys:
-
-```php
-<?= $this->Interact->render('Counter', key: 'first') ?>
-<?= $this->Interact->render('Counter', key: 'second') ?>
-```
-
-Use `urlPrefix` when repeated instances declare [URL state](/guide/url-state#independent-islands).
-
-Keys default to the supplied island name. Each instance has independent state. See
-[nested islands](/guide/nesting) for child identity and preservation.
-
-## Templates and page islands
-
-Embedded islands normally render their inferred island templates. A [page island](/guide/page-islands)
-can render an action template and retain the surrounding layout.
-
-Every update constructs a fresh PHP instance, restores its declared properties,
-and renders its content. It does not rerun the original controller action.
-See [Lifecycle](/guide/lifecycle) for request order and
-[Rendering and helpers](/reference/rendering) for custom view configuration.
-
-## Defer an embedded island
-
-Use `render('ResourceCount', loading: 'lazy')` to load when visible, `defer` after startup, or `manual` on request. Eager rendering remains the default. See [lazy loading](/guide/lazy-loading) for placeholders and lifecycle rules.
+Islands can [load a Table](/api#table-access), [read the current request](/api#request-access)
+and [write to the application log](/api#logging).

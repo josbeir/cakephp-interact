@@ -1,6 +1,6 @@
 ---
 title: 'Search and pagination'
-description: Find this example in the demo and feature documentation.
+description: Reset pagination when a filter changes.
 search: false
 ---
 
@@ -8,5 +8,7 @@ search: false
 <span id="files"></span>
 <span id="behavior"></span>
 
-See the [demo and source](/demo#search) and the
-[feature documentation](/why).
+# Search and pagination {#example}
+
+- [Filter and sort resources in the demo](/demo#search)
+- [Reset pagination when a filter changes](/guide/pagination#filtering-and-page-bounds)

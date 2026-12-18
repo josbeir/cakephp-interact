@@ -1,6 +1,6 @@
 ---
 title: 'Dependent fields'
-description: Find this example in the demo and feature documentation.
+description: Update dependent fields.
 search: false
 ---
 
@@ -8,5 +8,7 @@ search: false
 <span id="files"></span>
 <span id="behavior"></span>
 
-See the [demo and source](/demo) and the
-[feature documentation](/why).
+# Dependent fields {#example}
+
+- [Try dependent dropdowns in the demo](/demo#dependent-fields)
+- [Update dependent fields](/guide/forms#dependent-and-conditional-fields)

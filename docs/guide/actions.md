@@ -7,17 +7,15 @@ description: Declare callable PHP methods, pass arguments, and validate applicat
 
 # Actions
 
-Actions are PHP methods that can be called from the browser. Mark a public
-instance method with `#[Action]` and invoke it through `$server.call()`.
+An action is a PHP method the browser can call. In the
+[Quickstart counter](/getting-started), the button calls `increment()`.
 
-## #[Action] {#action}
+## Call an action {#action}
 
-Import `Action` from `Interact\Attribute`. Inside an island with a `count` property:
+Import `Interact\Attribute\Action` and mark the public instance method
+with `#[Action]`. Interact only exposes methods you mark.
 
 ```php
-/**
- * Increase the count by one.
- */
 #[Action]
 public function increment(): void
 {
@@ -25,117 +23,30 @@ public function increment(): void
 }
 ```
 
+In a template, call it from an Alpine event handler.
+
 ```html
 <button type="button" @click="$server.call('increment')">Add one</button>
 ```
 
-Only declared actions are callable. By default, the updated state and rendered
-HTML return in the same response.
-
-`@click` is Alpine's event listener; `$server.call()` is Interact's PHP bridge.
-For a local interaction, use the same Alpine syntax with local state instead,
-such as `@click="expanded = !expanded"`. That expression sends no request.
-See [Alpine and Interact](/guide/alpine) for a complete example.
-
-## Renderless actions {#renderless-actions}
-
-`#[Action(render: false)]` returns accepted state and events without calling
-`viewData()`, rendering the template, or morphing the island. Use it for operations
-such as saving a draft when PHP-rendered content does not need to change:
-
-```php
-/**
- * Persist the application draft without rebuilding the current view.
- */
-#[Action(render: false)]
-public function saveDraft(): void
-{
-    // Marshal, validate, and explicitly save in application code.
-    $this->savedCount++;
-    $this->dispatch('draft-saved');
-}
-```
-
-The fragment assumes a declared `savedCount` state property. The
-[complete draft editor](/demo#renderless-actions) includes CakePHP persistence
-and a FormHelper form.
-
-```html
-<button type="button" @click="$server.call('saveDraft')">Save draft</button>
-<p x-text="$server.state.savedCount"></p>
-```
-
-Alpine expressions and bound controls reflect accepted state. PHP-rendered text,
-computed view data, and nested island markup retain their previous content until
-a rendering response, such as `$server.sync()`. Existing children keep their
-identities and remain interactive.
-
-### Conditional rendering
-
-Call `$this->skipRender()` inside an ordinary action to skip rendering for that
-invocation:
-
-```php
-/**
- * Count a small signal quietly; render larger changes.
- */
-#[Action]
-public function signal(int $count = 1): void
-{
-    $this->signals += $count;
-    if ($count === 1) {
-        $this->skipRender();
-    }
-}
-```
-
-This fragment assumes a declared `signals` state property. `skipRender()` records
-a response preference and does not stop PHP execution. Repeated calls are safe;
-the preference resets for the next request. Calling it from hooks or outside a
-declared action throws `LogicException`.
-
-### Validation and request behavior
-
-Validation errors set through `setErrors()` always render. After a validation
-render, the next successful action renders once more to clear FormHelper error
-markup. Subsequent successful renderless actions skip rendering again.
-
-| Request                                                                           | Rendering                                |
-| --------------------------------------------------------------------------------- | ---------------------------------------- |
-| Successful renderless action                                                      | Skip view data, template, and morph      |
-| Current errors or previously rendered errors                                      | Render feedback or clear it              |
-| Initial mount, lazy initialization, synchronization, uploads, history restoration | Render normally                          |
-| Successful redirect                                                               | Navigate without rendering               |
-| Successful download                                                               | Follow the action's rendering preference |
-
-Renderless actions use the same authorization, writable-state checks, signed
-snapshots, queue, URL bindings, uploads, pending/loading feedback, and form
-submission protection as other actions. Newer edits, focus, and selection survive
-the response. Calls return `Promise<RequestResult>`;
-there is no extra browser method or modifier.
-
-The request still waits for PHP to finish. Renderless actions do not run in the
-background, bypass validation, automatically save, or automatically retry a
-failed operation. Keep operations idempotent where your application needs safe
-explicit retries.
+PHP runs the method and renders the island again. In an inline `render()`
+heredoc, write `@click="{$server->call('increment')}"` to generate the same
+expression.
 
 <span id="pass-an-argument"></span>
 
-## Listening for events
-
-Use `#[Action(on: 'article-saved')]` to invoke an action when a matching browser
-event reaches the window. Event detail binds to typed PHP parameters by name.
-See [action listeners](/guide/events#action-listeners) for delivery, defaults,
-and authorization behavior.
-
 ## Passing arguments
 
-Declare typed parameters and validate allowed values in PHP:
+To add five at a time, pass a number after the action name.
+
+```html
+<button type="button" @click="$server.call('adjust', 5)">Add five</button>
+```
+
+Check the allowed amounts in PHP. Someone can call the action with a value
+that never appeared on a button.
 
 ```php
-/**
- * Apply one of the supported adjustments.
- */
 #[Action]
 public function adjust(int $amount): void
 {
@@ -147,15 +58,31 @@ public function adjust(int $amount): void
 }
 ```
 
-Import `InvalidArgumentException` in this class file.
+Import `InvalidArgumentException`. Arguments must be JSON-compatible and
+match the PHP parameter types. If an argument identifies a record,
+[authorize that record](/guide/authorization) inside the action.
+
+<span id="show-progress-and-failures"></span>
+<span id="show-feedback-for-one-action"></span>
+
+## Request feedback
+
+Disable the button as soon as its request queues. Show a message only if
+the request takes a little longer.
 
 ```html
-<button type="button" @click="$server.call('adjust', 5)">Add five</button>
+<button
+  type="button"
+  @click="$server.call('increment')"
+  :disabled="$server.pending('increment')"
+>
+  Add one
+</button>
+<span x-show="$server.loading('increment')" x-cloak>Updating…</span>
 ```
 
-Arguments must be JSON-compatible values that satisfy the declared PHP types.
-When an argument identifies a record, authorize access to that record in the
-action's application flow.
+[`pending()` and `loading()`](/reference/server#pending) can also match
+specific arguments, such as a row ID.
 
 <span id="submit-a-draft"></span>
 
@@ -165,17 +92,6 @@ Use [`x-interact:submit`](/directives/submit) to call an action from a form.
 It captures current bound controls and protects against repeated submissions
 while the request settles. The [article form](/demo#forms) includes
 entity validation and saving.
-
-<span id="show-progress-and-failures"></span>
-<span id="show-feedback-for-one-action"></span>
-
-## Request feedback
-
-Use [`$server.pending()` and `$server.loading()`](/reference/server#pending)
-with Alpine's `:disabled` and `x-show` bindings for request feedback. Interact
-reports request activity; Alpine controls its presentation. Use
-[`setErrors()`](/guide/forms#seterrors) for validation
-messages and [`dispatch()`](/guide/events#dispatch) to announce application events.
 
 <span id="synchronize-without-an-action"></span>
 
@@ -196,6 +112,70 @@ A failed connection can occur after an operation completed. See
 operations.
 
 Actions can also [redirect](/guide/redirects-and-downloads) or request a [download](/guide/redirects-and-downloads#downloads) through PHP helpers. The template still uses `$server.call()`.
+
+## Listening for events
+
+Use `#[Action(on: 'article-saved')]` to [listen for a browser event](/guide/events#action-listeners).
+Interact matches event details to PHP parameters by name.
+
+## Renderless actions {#renderless-actions}
+
+If Alpine displays the count, PHP can send the new value and skip rendering
+the HTML. Change the attribute on `increment()` and let `x-text` display it.
+
+```php
+#[Action(render: false)]
+public function increment(): void
+{
+    $this->count++;
+}
+```
+
+```html
+<p x-text="$server.state.count"></p>
+<button type="button" @click="$server.call('increment')">Add one</button>
+```
+
+The action still runs on the server. Interact returns state and events but
+skips `viewData()`, rendering and DOM updates from PHP. Text printed by PHP
+and child markup stay as they were until the next render. Existing children
+stay interactive. See the [draft editor](/demo#renderless-actions) for a save
+that leaves the form in place.
+
+### Conditional rendering
+
+Call `$this->skipRender()` inside an action to skip just this render.
+For example, show a PHP summary only when the count reaches a multiple of ten.
+
+```php
+#[Action]
+public function increment(): void
+{
+    $this->count++;
+    if ($this->count % 10 !== 0) {
+        $this->skipRender();
+    }
+}
+```
+
+`skipRender()` doesn’t end the method. Repeating the call is safe. Calling
+it outside an action throws `LogicException`.
+
+### Validation and request behavior
+
+If validation fails, Interact renders the errors. It renders once more on
+the next successful action to clear them.
+
+| Request                                                                           | Rendering                                |
+| --------------------------------------------------------------------------------- | ---------------------------------------- |
+| Successful renderless action                                                      | Skip view data, template, and morph      |
+| Current errors or previously rendered errors                                      | Render feedback or clear it              |
+| Initial mount, lazy initialization, synchronization, uploads, history restoration | Render normally                          |
+| Successful redirect                                                               | Navigate without rendering               |
+| Successful download                                                               | Follow the action's rendering preference |
+
+The usual authorization, queue, draft and submission protections still apply.
+`$server.call()` still returns a `Promise<RequestResult>`.
 
 ## Streaming actions
 

@@ -5,82 +5,50 @@ description: Look up island hooks and initial-render and update order.
 
 # Lifecycle
 
-Interact constructs a fresh island for every request. Declared props and state
-are restored between requests; services and protected properties remain local
-to the current instance.
+Interact creates a fresh island on each request. It restores props and
+state between requests. Protected properties and services belong to the
+current request.
 
 ## Initial render
 
-1. Resolve the island name, construct the island through CakePHP's container, and assign the current request.
-2. Call `initialize()` for request-local setup.
-3. Assign mount props and decode declared URL-bound state.
-4. Call `authorize(IslandContext $context)`.
-5. Call `mount()`.
-6. Call `viewData()`, then render the template, element or inline HTML.
+1. Interact constructs the island, assigns the request and calls `initialize()`.
+2. It sets props and reads any URL values.
+3. `authorize()` checks access. If allowed, `mount()` sets initial values.
+4. `viewData()` prepares any extra data. Interact renders the template, element
+   or inline HTML.
 
 ## Update
 
-1. Verify the signed snapshot, session, scope, and expiry.
-2. Construct a fresh island, assign the current request, call `initialize()`, and restore its declared properties.
-3. Verify any parent-input capability, apply declared reactive inputs and browser edits, and validate action argument types.
-4. Call `authorize()`.
-5. Call `updated()` for changed fields, then the requested action.
-6. Return a requested redirect, or return accepted state, errors, events, and any download request. Call `viewData()` and render unless a successful action skips rendering.
+1. Interact verifies the signed state, session, scope and expiry.
+2. It constructs and initializes a fresh instance, then restores its properties.
+3. It verifies parent inputs, applies edits and checks action argument types.
+4. `authorize()` checks access with the new values in place.
+5. `updated()` receives the changes. The requested action runs next.
+6. Unless the action skips rendering or redirects, Interact calls `viewData()`
+   and renders the island again.
 
-The original controller action, layout, and `mount()` do not run again.
-Authorization can observe accepted edits and runs before `updated()`,
-actions, and rendering.
+The page controller, layout and `mount()` don’t run again.
 
 ## initialize()
 
+Use `initialize()` for setup you need on every request. For example, import
+`App\Model\Table\ArticlesTable` and keep a Table on the island.
+
 ```php
+protected ArticlesTable $articles;
+
 public function initialize(): void
-```
-
-Configure request-local dependencies, such as Table properties. [`getRequest()`](/guide/islands#request-access)
-is available from this hook onward. The runtime calls
-this hook once after construction, including when a subclass defines its own
-constructor. Constructor-injected services are already available; declared props,
-URL values, and snapshot state have not been assigned yet. Declared
-[`PaginationState`](/guide/pagination) objects already contain their attribute
-defaults, just as ordinary typed properties contain their PHP defaults.
-
-```php
-namespace App\Island;
-
-use App\Model\Table\ArticlesTable;
-use Interact\Island;
-
-/**
- * Makes the application's Articles Table available to authorized island behavior.
- */
-class ArticleListIsland extends Island
 {
-    protected ArticlesTable $articles;
-
-    /**
-     * Assign the Table for this request without transporting it to the browser.
-     */
-    public function initialize(): void
-    {
-        $this->articles = $this->fetchTable(ArticlesTable::class);
-    }
+    $this->articles = $this->fetchTable(ArticlesTable::class);
 }
 ```
 
-This example assumes an application `Articles` Table and the conventional
-`templates/island/article_list.php` template. The protected Table is available to
-`authorize()`, `mount()`, actions, and `viewData()` and stays out of snapshots.
-The base `Island` includes CakePHP's `LocatorAwareTrait`, so `fetchTable()` is
-inherited without adding the trait to each island. See [Table access](/guide/islands#table-access)
-and the complete [search example](/demo#search).
+The [request](/api#request-access), injected services and default pagination
+settings are available. Props and saved state arrive later. If your application
+base class also sets things up here, call `parent::initialize()`.
 
-`initialize()` runs before authorization, including on denied requests and
-loading placeholders. Keep it limited to instance configuration. Load protected
-resources and initialize editable drafts in authorized hooks such as `mount()`;
-use `viewData()` for computed rendering data. Overriding an application base
-island's setup should call `parent::initialize()` when that setup is needed.
-The hook cannot be exposed as a browser action.
+Even a denied request runs `initialize()`. Check access before loading
+protected data for display. Only use this hook for setup, never as an action.
 
 ## authorize()
 
@@ -109,25 +77,23 @@ the first render only, so it does not replace a draft on later updates.
 
 ## updated()
 
-```php
-use Interact\UpdatedPaths;
+Use `updated()` to react to edits before an action runs. For example, clear
+the city when the country changes. Import `Interact\UpdatedPaths` and
+declare `country` and `cityId` as writable state. Allow `null` for `cityId`.
 
+```php
 public function updated(UpdatedPaths $paths): void
+{
+    if ($paths->has('country')) {
+        $this->cityId = null;
+    }
+}
 ```
 
-Receives an immutable `Interact\UpdatedPaths` object after authorization and before the action.
-It contains accepted writable paths and changed reactive prop names.
-Ordinary updates report paths whose values changed, independently of whether the
-browser sent a dotted edit or replaced an entire array draft. For example, changing
-only `data.country` reports `data.country` in both cases. Unchanged siblings are omitted.
-Same-length lists report changed positions; changing a list's size, replacing a
-container with a scalar, or changing a key that cannot be expressed as a dotted
-path reports the containing path. Map key order alone is not a value change.
-Use it to clear dependent fields or reset pagination. History restoration supplies
-the complete URL-property set, including unchanged values; see [URL state](/guide/url-state). Successful file staging
-also invokes it for the affected top-level field.
-Parent-input changes use the same hook; `mount()` is not repeated. See
-[nested islands](/guide/nesting#reactive-props).
+`UpdatedPaths` is immutable. It includes changed writable paths and
+reactive props. A newly staged upload reports the top-level field.
+[Browser history](/guide/url-state#browser-history) restores all bound paths,
+including values that stayed the same.
 
 | Member                         | Behavior                                                                     |
 | ------------------------------ | ---------------------------------------------------------------------------- |
@@ -139,24 +105,13 @@ Parent-input changes use the same hook; `mount()` is not repeated. See
 Matching is case-sensitive. `has('data')` and `has('data.*')` do not match
 `data.country`; parent paths and wildcards are not expanded.
 
-```php
-use Interact\UpdatedPaths;
-
-/**
- * Clear a city that may no longer belong to the selected country.
- *
- * @param UpdatedPaths $paths Changed writable paths.
- */
-public function updated(UpdatedPaths $paths): void
-{
-    if ($paths->has('country')) {
-        $this->cityId = null;
-    }
-}
-```
-
-This fragment assumes writable `country` and `cityId` properties. See the
-[dependent fields example](/demo).
+::: details Which path changes when a form sends an entire array?
+Changing just the country in `data` reports `data.country`, even if the
+browser sent the full array. Reordering map keys alone has no effect.
+For lists of equal length you get the changed positions. A change of list
+length, a container replaced by a scalar, or a key that can’t be written
+as a dotted path reports the containing path.
+:::
 
 ## viewData()
 
@@ -167,6 +122,9 @@ public function viewData(): array
 Return PHP-only template variables for the current render. The
 [Properties page](/guide/state#viewdata) documents value visibility and naming.
 
+[Pagination](/guide/pagination) can adjust the page number in `viewData()`.
+Interact exports state afterward so the template and snapshot agree.
+
 ## render()
 
 An [inline island](/guide/islands#inline-rendering) returns its HTML from
@@ -176,18 +134,18 @@ Interact rejects those changes. Actions that skip view work skip both methods.
 
 ## Rendering and disposal
 
-The browser applies returned HTML while preserving newer drafts, focus, local
-Alpine state, and matching nested islands. Removing an island releases its
-browser resources. See [Requests and DOM updates](/reference/browser).
-Browser integrations can observe [request lifecycle events](/reference/request-lifecycle)
-without modifying request execution.
+The browser keeps newer drafts, focus and local Alpine state when it
+[updates the HTML](/reference/browser). Removing an island releases its
+listeners and timers.
 
-A successful action redirect skips view data and rendering. [Renderless actions](/guide/actions#renderless-actions) also skip view data and rendering while returning accepted state and events. Validation errors force a render, and the next successful action renders again to clear that feedback. Downloads accompany an accepted rendered or renderless response. Both helpers are restricted to declared actions; see [redirects and downloads](/guide/redirects-and-downloads#action-lifecycle).
+A [renderless action](/guide/actions#renderless-actions) can return state
+and events without HTML. Validation still renders the errors and the next
+successful action clears them. A redirect skips rendering. A download can
+accompany either kind of response.
 
 ## Deferred initialization
 
-[Lazy loading](/guide/lazy-loading) calls `initialize()` and authorizes the initial placeholder without running `mount()` or rendering island content. Loading constructs a fresh instance, calls `initialize()` again, and authorizes before mounting. Normal updates then follow the lifecycle above.
-
-Pagination can normalize declared state during `viewData()`. Rendered responses
-export state afterward so computed results, template variables, and snapshots agree.
-See [pagination](/guide/pagination).
+[Lazy loading](/guide/lazy-loading) runs `initialize()` and `authorize()`
+before showing the placeholder. The island’s `mount()` and render wait
+until the browser asks for the content. That request starts with a fresh
+instance and calls both hooks again.

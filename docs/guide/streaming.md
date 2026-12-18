@@ -5,15 +5,14 @@ description: Build a report that displays text and progress while one island act
 
 # Streaming
 
-Streaming displays text, HTML, or progress while a single island action runs.
-It uses that action's HTTP response and **does not require a realtime provider**.
-Use [realtime subscriptions](/guide/realtime) when other requests or jobs need to
-publish updates to connected tabs.
+A streaming action sends results to the browser as it works. The lines in this
+report and the progress bar travel in one HTTP response. For updates from a
+background job, see [realtime subscriptions](/guide/realtime).
 
 ## Stream a report with progress
 
-Complete [installation](/installation). Create `src/Island/ReportIsland.php` and
-`templates/island/report.php`, then mount the island in an existing page:
+Save the island in `src/Island/ReportIsland.php` and its template in
+`templates/island/report.php`. Put the mount call in an existing view.
 
 ::: code-group
 
@@ -91,21 +90,16 @@ Click **Generate report**. Lines appear one at a time while the button is disabl
 and progress reaches 100%. The completed text remains after the action's final
 render. Click again to reset the output and run a new report.
 
-The delay only makes this demonstration visible. In application code, stream each
-result when your actual work produces it. There is no separate JavaScript entry point.
+Emit each line as it becomes available. The example uses `usleep()` to make
+the steps visible. A stream changes what the reader sees while the action runs.
+The final render replaces that output, so the example also keeps the completed
+report in `$this->report`. Save it to application storage to survive a reload.
 
 ### How the pieces match
 
-| PHP                                          | Template                                                   | Result                                         |
-| -------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------- |
-| `#[Action(stream: true)]`                    | `$server.call('generate')`                                 | Run an action that can emit incremental output |
-| `stream('report', $text)`                    | `x-interact:stream="report"`                               | Append literal text to the `report` target     |
-| `streamEvent('progress', ['percent' => 50])` | `x-interact:on:progress="percent = $event.detail.percent"` | Update local Alpine progress                   |
-| `#[State] public string $report`             | `<?= h($report) ?>`                                        | Retain completed text through the final render |
-
-Streamed DOM output is provisional. Assigning `$this->report` keeps the final
-PHP-rendered output consistent; it does not save the report to a database or make
-it survive a page reload. Use application storage for that.
+- `#[Action(stream: true)]` lets `generate()` send output before it returns.
+- `stream('report', ...)` adds a line to the `report` target.
+- `streamEvent('progress', ...)` updates the progress bar through Alpine.
 
 ## stream()
 
@@ -117,95 +111,6 @@ HTML characters remain text. Multiple matching targets in the island receive the
 same content; missing targets are ignored and child islands retain their own scope.
 Target and event names match `[a-z][a-z0-9:-]*`.
 
-## streamElement()
-
-Use `streamElement()` when the output is a native CakePHP element. This standalone
-summary example keeps its result in state so it remains visible after the final
-render. Create `src/Island/SummaryIsland.php`, `templates/island/summary.php`, and
-`templates/element/report_summary.php`:
-
-::: code-group
-
-```php [Island]
-<?php
-declare(strict_types=1);
-
-namespace App\Island;
-
-use Interact\Attribute\Action;
-use Interact\Attribute\State;
-use Interact\Island;
-
-/**
- * Streams a native summary element and retains its value for the final render.
- */
-class SummaryIsland extends Island
-{
-    #[State]
-    public string $result = '';
-
-    /**
-     * Render an application result into the summary target.
-     */
-    #[Action(stream: true)]
-    public function summarize(): void
-    {
-        $this->result = 'Report ready.';
-        $this->streamElement('summary', 'report_summary', [
-            'result' => $this->result,
-        ], replace: true);
-    }
-}
-```
-
-```php [Element]
-<?php
-declare(strict_types=1);
-use function Cake\Core\h;
-/** @var string $result */
-?>
-<p><strong><?= h($result) ?></strong></p>
-```
-
-```php [Template]
-<?php
-declare(strict_types=1);
-/**
- * @var \Interact\View\TemplateView $this
- * @var string $result
- */
-?>
-<div>
-    <?= $this->Form->button('Show summary', [
-        'type' => 'button',
-        '@click' => '$server.call("summarize")',
-        ':disabled' => '$server.pending("summarize")',
-    ]) ?>
-    <div x-interact:stream.html="summary">
-        <?= $this->element('report_summary', ['result' => $result]) ?>
-    </div>
-</div>
-```
-
-```php [Mount]
-<?= $this->Interact->render('Summary') ?>
-```
-
-:::
-
-Click **Show summary** to render the formatted result. `summary` is the target;
-`report_summary` is the element name. `.html` is required for element output.
-The declared `result` state lets the template reproduce the summary after the
-final render. Escape application values inside elements normally.
-
-`streamElement($to, $element, $data, replace: false)` supplies explicit element
-variables and uses the island's view and helpers. Unqualified names resolve in the
-island's plugin; `Plugin.element_name` selects another loaded plugin.
-
-Keep targets display-only: put controls, nested islands, and widget-owned markup
-outside them. See [`x-interact:stream`](/directives/stream#options-and-ownership)
-for target restrictions.
-
 ## streamEvent()
 
 `streamEvent($name, $detail)` delivers a named event immediately. The report's
@@ -216,6 +121,47 @@ expression syntax, optional metadata, and ownership rules.
 The same listener receives [realtime notifications](/guide/realtime#send-a-notification-to-two-tabs).
 Ordinary [`dispatch()`](/guide/events#dispatch) events wait for the accepted final
 result instead of arriving during the action.
+
+## streamElement()
+
+To stream formatted HTML, use a CakePHP element and a target with `.html`.
+For example, add this call at the end of `generate()` and put the target
+below the progress bar. The template renders the same element on completion.
+
+::: code-group
+
+```php [Island]
+$this->streamElement('summary', 'report_summary', [
+    'result' => $this->report,
+], replace: true);
+```
+
+```php [Template]
+<div x-interact:stream.html="summary">
+    <?= $this->element('report_summary', ['result' => $report]) ?>
+</div>
+```
+
+```php [Element]
+<?php
+declare(strict_types=1);
+
+use function Cake\Core\h;
+
+/** File: templates/element/report_summary.php */
+?>
+<p><strong><?= h($result) ?></strong></p>
+```
+
+:::
+
+`streamElement($to, $element, $data, replace: false)` supplies explicit element
+variables and uses the island's view and helpers. Unqualified names resolve in the
+island's plugin; `Plugin.element_name` selects another loaded plugin.
+
+Keep targets display-only: put controls, nested islands, and widget-owned markup
+outside them. See [`x-interact:stream`](/directives/stream#options-and-ownership)
+for target restrictions.
 
 ## Completion, validation, and failure
 

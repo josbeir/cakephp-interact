@@ -5,15 +5,21 @@ description: Protect island updates with current authorization, CSRF, scoped mid
 
 # Security and deployment
 
-Island updates use your application's authorization, middleware, and CSRF
-protection. Signed snapshots protect state integrity; they do not grant access
-or hide data.
+Protect the update route as carefully as the page itself. The browser
+can read [signed snapshots](#snapshots). A valid signature tells you the
+snapshot is intact. Check the user’s current permissions on every request.
 
-## Application middleware remains authoritative
+## Protect the update route {#application-middleware-remains-authoritative}
 
-The plugin's default POST route is `/_interact/update`, named `interact:update`. It does not rerun the controller action that initially rendered an island.
+The default route is `POST /_interact/update`, named `interact:update`.
+It bypasses the controller action that first rendered the page.
 
-Apply CakePHP's body parser, CSRF, and appropriate authentication middleware to update requests. The demo uses a test-only session identity; production applications must use their own authentication integration.
+- Apply CakePHP’s body parser, CSRF and authentication middleware to updates.
+- Check access in [`authorize()`](/guide/authorization) and check any additional
+  records named in action arguments.
+- Use your application’s identity. The demo’s session identity is for tests only.
+
+### Separate admin and public routes
 
 For separate administrative/public scopes, disable the plugin's default routes and connect the update controller within your existing route scopes:
 
