@@ -24,8 +24,8 @@ entry point. Complete [Quickstart](/getting-started) first.
 
 ## Template expressions
 
-Inside the Quickstart counter's template, add this local details panel and use
-the action button below in place of the original **Add one** button:
+In the [separate counter template](/getting-started#optional-separate-template) from
+Quickstart, replace the **Add one** button with this panel and button.
 
 ```html
 <div x-data="{ expanded: false }">

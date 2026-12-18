@@ -7,12 +7,11 @@ description: Reuse an existing controller action template as interactive page co
 
 # Page islands
 
-A page island renders an action template as interactive content while retaining
-its normal layout. It can reuse the existing template.
+A page island renders interactive content inside the normal page layout.
+It can reuse an existing action template or [return HTML inline](/guide/islands#inline-rendering).
 
-This example builds on the [counter class](/getting-started). The three files
-below work together: the island selects the template, the controller selects the
-island view, and the template renders the counter content.
+The island selects the template, the controller selects the island view,
+and the template renders the counter content.
 
 ## Select a native template
 
@@ -24,16 +23,27 @@ declare(strict_types=1);
 
 namespace App\Island;
 
+use Interact\Attribute\Action;
 use Interact\Attribute\Render;
+use Interact\Attribute\State;
+use Interact\Island;
 
 /**
  * src/Island/CounterPageIsland.php
  *
- * Reuses the counter behavior as the content of a complete action template.
+ * Supplies the count and action for the page template.
  */
 #[Render(template: 'Counters/index')]
-class CounterPageIsland extends CounterIsland
+class CounterPageIsland extends Island
 {
+    #[State]
+    public int $count = 0;
+
+    #[Action]
+    public function increment(): void
+    {
+        $this->count++;
+    }
 }
 ```
 

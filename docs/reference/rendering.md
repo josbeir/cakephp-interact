@@ -7,14 +7,14 @@ description: Understand TemplateView and IslandView, configure application helpe
 
 # Rendering and helpers
 
-`TemplateView` renders island templates and elements. `IslandView` adds the
+`TemplateView` renders island templates, elements and inline HTML. `IslandView` adds the
 initial mount and layout for page islands. Applications can extend their helper
 configuration and replace rendering services.
 
 ## TemplateView
 
-`Interact\View\TemplateView` renders the compiled native template or element.
-Metadata compilation infers omitted targets from the island class and retains its owning
+`Interact\View\TemplateView` renders the compiled view selection.
+Metadata compilation selects `render()` or infers omitted targets from the island class and retains its owning
 plugin. See [template conventions and plugin overrides](/guide/conventions).
 It supplies exactly the island's props, state, errors, and `viewData()`, restoring
 the previous view scope and plugin context afterwards, including when rendering
@@ -41,6 +41,30 @@ hosting `AppView`, including additional helpers, is not automatically copied.
 
 This isolation prevents an island from accidentally relying on controller-only
 variables that would disappear on the next update.
+
+### Inline view data
+
+Add a second `Interact\View\TemplateView` parameter to an
+[inline island](/guide/islands#inline-rendering) for access to the current
+view. This example uses a `summary` string from `viewData()` and a declared
+`refresh` action. Import `ServerHelper`, `TemplateView` and the `Cake\Core\h` function.
+
+```php
+public function render(ServerHelper $server, TemplateView $view): string
+{
+    $summary = h($view->get('summary'));
+    $button = $view->Form->button('Refresh', [
+        'type' => 'button',
+        '@click' => $server->raw()->call('refresh'),
+    ]);
+
+    return "<p>{$summary}</p>{$button}";
+}
+```
+
+`TemplateView::inline()` supplies the same isolated scope as a file template.
+Use `$view->get('errors')` for validation messages, `$view->element()` for a
+shared fragment and `$view->Interact->render()` for a child island.
 
 ## IslandView
 
@@ -105,6 +129,43 @@ configuration on an ordinary hosting `AppView` is not copied into island content
 For page islands, keep selecting `IslandView` on the controller; the configured
 class controls island content while the page view retains the outer layout.
 
+### Custom Server helper
+
+Extend `Interact\View\Helper\ServerHelper` to share common
+[expressions](/reference/server#php-expression-helper) across islands.
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace App\View\Helper;
+
+use Interact\View\Helper\ServerHelper;
+
+/**
+ * Builds expressions for islands with a remove action.
+ */
+class AppServerHelper extends ServerHelper
+{
+    public function remove(int $id): string
+    {
+        return $this->call('remove', $id);
+    }
+}
+```
+
+Import `App\View\Helper\AppServerHelper` in the configured island view above
+and register the alias in `initialize()` after `parent::initialize()`.
+
+```php
+$this->addHelper('Server', ['className' => AppServerHelper::class]);
+```
+
+Templates and elements can now use `$this->Server->remove($id)`. An inline
+island can type its parameter as `AppServerHelper $server` to require this
+subclass. Rendering fails if the configured helper does not match that type.
+`raw()` preserves the subclass.
+
 ### Custom factories
 
 Applications needing different runtime assembly can subclass
@@ -138,6 +199,11 @@ Custom registry callers pass the current request to
 Custom renderers belong at `RendererInterface`, usually assembled by a custom
 factory. Keep signing, authorization, and state validation in the normal runtime
 flow rather than bypassing them in an adapter.
+
+For inline islands, also implement `Interact\Rendering\InlineRendererInterface`.
+Its `inline(Definition $definition, Island $island, array $data): string` method
+receives the current authorized island. The built-in `PhpRenderer` delegates to
+`TemplateView::inline()`. File-only renderers can keep `RendererInterface` alone.
 
 ## Loading placeholders
 

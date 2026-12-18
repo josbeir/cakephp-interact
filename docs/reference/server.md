@@ -31,6 +31,54 @@ bindings, and transitions, see [Alpine and Interact](/guide/alpine).
 | [`receiveStream(message)`](#receivestream) | Display a normalized message from a custom adapter    |
 | [`uploads`](#uploads)                      | Per-field file progress and controls                  |
 
+## PHP expression helper
+
+Use `$this->Server` in island templates and elements to generate Alpine expressions.
+[Inline rendering](/guide/islands#inline-rendering) receives the same
+`Interact\View\Helper\ServerHelper` as its first argument. The helper builds a
+string. The browser evaluates it when Alpine runs the directive.
+
+These examples assume an integer `$id` and a declared `remove(int $id)` action.
+
+::: code-group
+
+```php [HTML]
+<button
+    type="button"
+    @click="<?= $this->Server->call('remove', $id) ?>"
+    :disabled="<?= $this->Server->pending('remove', $id) ?>"
+>Remove</button>
+```
+
+```php [FormHelper]
+<?php $expressions = $this->Server->raw(); ?>
+<?= $this->Form->button('Remove', [
+    'type' => 'button',
+    '@click' => $expressions->call('remove', $id),
+    ':disabled' => $expressions->pending('remove', $id),
+]) ?>
+```
+
+:::
+
+The default output is escaped for a quoted HTML attribute. `raw()` returns a
+copy for helpers that escape attribute values themselves. Keep using `h()` for
+ordinary text. Pass PHP values directly to `call()` as positional arguments.
+Strings are literal data, including strings such as `'$event.target.value'`.
+Write dynamic browser expressions directly in Alpine.
+
+- `call('remove', $id)` and `sync()` generate the corresponding bridge calls.
+  The server checks action declarations and permissions on the request.
+- `pending()` matches any work. `pending(null)` matches synchronization only.
+  `loading()` supports the same selectors and a delay, for example
+  `loading(['action' => 'remove', 'args' => [$id], 'delay' => 300])`.
+- `busy`, `dirty`, `paused`, `state`, `errors` and `error` are read-only expression
+  strings. For example, `x-text="{$server->state}.title"` in a PHP heredoc reads
+  the browser's current title.
+
+`Server` is a [configurable view helper](/reference/rendering#custom-server-helper).
+Template variables such as `$server` remain available for application data.
+
 <span id="state-and-scope"></span>
 
 ## state

@@ -6,12 +6,12 @@ description: Test island state, actions, validation, native templates, and respo
 # Testing islands
 
 `IslandTestTrait` tests an island through its real lifecycle, signed snapshots,
-application services, and native templates. Add it to an existing CakePHP
+application services, and rendered HTML. Add it to an existing CakePHP
 `TestCase`; each interaction constructs a fresh island.
 
 ## Test your first island
 
-This test uses the counter class and template from [Quickstart](/getting-started).
+This test uses the inline counter from [Quickstart](/getting-started).
 Complete the PHP plugin setup in [Installation](/installation) and use your
 application's normal CakePHP test bootstrap with PHPUnit 12.5 or later in the
 12.x series. These server-side tests do not need browser assets or JavaScript.

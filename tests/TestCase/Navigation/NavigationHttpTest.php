@@ -129,14 +129,14 @@ class NavigationHttpTest extends HttpTestCase
         $this->assertSame(2, $markers->length);
         foreach ($markers as $index => $marker) {
             $this->assertInstanceOf(Element::class, $marker);
-            $nonce = $marker->getAttribute('nonce');
+            $nonce = (string)$marker->getAttribute('nonce');
             $this->assertNotEmpty($nonce);
             $this->assertSame((string)$index, $marker->getAttribute('content'));
             $this->assertStringContainsString(
-                "'nonce-" . (string)$nonce . "'",
+                "'nonce-" . $nonce . "'",
                 (string)$this->_response?->getHeaderLine('Content-Security-Policy'),
             );
-            $this->assertStringNotContainsString((string)$nonce, json_encode($first, JSON_THROW_ON_ERROR));
+            $this->assertStringNotContainsString($nonce, json_encode($first, JSON_THROW_ON_ERROR));
         }
     }
 

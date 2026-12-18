@@ -90,8 +90,9 @@ Use optional `Interact\Attribute\Render` to override the view or root HTML tag:
 #[Render(element: 'Article/editor')]
 ```
 
-Omitting both targets retains the inferred template, including when only `tag:`
-is set. Declaring both targets is invalid. A missing view uses CakePHP's native
+With both targets omitted, Interact uses [inline rendering](/guide/islands#inline-rendering)
+when the class defines `render()` and infers the template otherwise. The `tag`
+option works with either choice. Declaring both targets is invalid. A missing view uses CakePHP's native
 missing-template error. See [render options](/guide/islands#render-options).
 
 Props, state, errors, and `viewData()` provide the same template variables on
@@ -155,14 +156,15 @@ must not mount the same island recursively.
 
 ## Application subclasses and explicit names
 
-An application subclass gets its own class-derived name and default template.
+An application subclass gets its own class-derived name. It inherits an inline
+`render()` method, if present. Otherwise it gets its own default template.
 It does not replace a plugin-qualified name. For example, an application
 `Article/Editor` and `Commerce.Article/Editor` select separate classes. Use
 `#[Render(template: 'Commerce.island/Article/editor')]` to reuse the plugin's view.
 
 For nonstandard class locations or custom public names, explicitly register the
 class through `Discovery\Registry::register($class, $name)`. Classes outside an
-`Island` namespace must select an explicit template or element. Different classes
+`Island` namespace must select an explicit template or element or define `render()`. Different classes
 cannot register the same normalized name. Ordinary conventional islands need no
 registration.
 

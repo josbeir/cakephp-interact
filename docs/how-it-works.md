@@ -1,12 +1,13 @@
 ---
 title: How it works
-description: Follow a CakePHP page from its controller and hosting view through independent PHP islands, native templates, and browser updates.
+description: Follow a counter and a search island from the initial CakePHP view to independent browser updates.
 ---
 
 # How it works
 
 Interact mounts interactive regions inside a CakePHP view. Each island has a PHP
-class, its own declared state, and a native template or element. Alpine handles
+class and its own declared state. It returns HTML from `render()` or uses a
+CakePHP template or element. Alpine handles
 browser events, local state, and presentation. Interact connects Alpine to PHP
 through `$server` and `x-interact:*` directives.
 
@@ -26,7 +27,9 @@ working example of both kinds of interaction.
 
 On an initial page request, the controller renders its normal view. Calls to
 `$this->Interact->render()` mount islands wherever their HTML belongs. This
-example mounts `Counter` and `ResourceSearch` side by side.
+example mounts the [Quickstart counter](/getting-started) and `ResourceSearch`
+side by side. The view helper's `render('Counter')` mounts the island.
+The island's own `render()` returns the HTML inside that mount.
 
 <figure class="interact-flow" aria-labelledby="composition-caption">
   <div class="flow-heading"><span class="flow-dot"></span> Initial page request <span class="flow-tag">Server → browser</span></div>
@@ -45,7 +48,7 @@ example mounts `Counter` and `ResourceSearch` side by side.
     <div class="flow-lane">
       <div class="flow-arrow" aria-hidden="true">↓</div>
       <div class="flow-node flow-mount">
-        <span class="flow-label">Mount Counter</span>
+        <span class="flow-label">Mount · InteractHelper</span>
         <code>render('Counter')</code>
       </div>
       <div class="flow-arrow" aria-hidden="true">↓</div>
@@ -56,22 +59,22 @@ example mounts `Counter` and `ResourceSearch` side by side.
       </div>
       <div class="flow-arrow" aria-hidden="true">↓</div>
       <div class="flow-node">
-        <span class="flow-label">Island renderer · TemplateView</span>
-        <strong>counter.php</strong>
-        <span>Native island template</span>
+        <span class="flow-label">Inline HTML</span>
+        <strong>CounterIsland::render()</strong>
+        <span>Returns the count and button.</span>
       </div>
       <div class="flow-arrow" aria-hidden="true">↓</div>
       <div class="flow-node flow-browser">
         <span class="flow-label">Browser region</span>
-        <strong>Counter HTML + Alpine</strong>
-        <span>Own state and request queue</span>
+        <strong>Count: 0</strong>
+        <span>“Add one” updates this counter.</span>
       </div>
     </div>
     <div class="flow-lane flow-lane-search">
       <span class="flow-mobile-branch">Another mount in the same hosting view</span>
       <div class="flow-arrow" aria-hidden="true">↓</div>
       <div class="flow-node flow-mount">
-        <span class="flow-label">Mount ResourceSearch</span>
+        <span class="flow-label">Mount · InteractHelper</span>
         <code>render('ResourceSearch')</code>
       </div>
       <div class="flow-arrow" aria-hidden="true">↓</div>
@@ -82,27 +85,28 @@ example mounts `Counter` and `ResourceSearch` side by side.
       </div>
       <div class="flow-arrow" aria-hidden="true">↓</div>
       <div class="flow-node">
-        <span class="flow-label">Island renderer · TemplateView</span>
+        <span class="flow-label">CakePHP template</span>
         <strong>resource_search.php</strong>
-        <span>Native island template</span>
+        <span>Renders the search field and results.</span>
       </div>
       <div class="flow-arrow" aria-hidden="true">↓</div>
       <div class="flow-node flow-browser">
         <span class="flow-label">Browser region</span>
-        <strong>Search HTML + Alpine</strong>
-        <span>Own state and request queue</span>
+        <strong>Search results</strong>
+        <span>Typing updates this listing.</span>
       </div>
     </div>
   </div>
-  <figcaption id="composition-caption">Follow each mount from PHP to its browser region. Both independent islands belong to the same HTML document.</figcaption>
+  <figcaption id="composition-caption">Both islands arrive in the initial HTML. Each has its own signed snapshot and request queue.</figcaption>
 </figure>
 
 The mount names resolve to `App\Island\CounterIsland` and
-`App\Island\ResourceSearchIsland`. Their templates live under `templates/island/`.
+`App\Island\ResourceSearchIsland`. Only the search island needs a file in
+`templates/island/`. The counter keeps its markup in its class.
 Each mount constructs its island, calls `initialize()`, assigns declared props,
 authorizes, calls `mount()`, and renders. See the full [lifecycle](/guide/lifecycle).
 
-Each island renders through a separate `TemplateView`. It receives declared
+Both rendering styles use an isolated `TemplateView` scope. It receives declared
 props, state, errors, and `viewData()` on both initial and subsequent renders.
 Controller view variables and the hosting `AppView`'s helper configuration do
 not automatically cross into island content. Pass initial values through
@@ -110,34 +114,35 @@ not automatically cross into island content. Pass initial values through
 
 ## From interaction to HTML update
 
-The counter's Alpine `@click` handler calls `$server.call('increment')`.
+When you press **Add one**, the counter's Alpine `@click` handler calls
+`$server.call('increment')`. The search island stays in place.
 An `x-interact:model` binding can also synchronize writable state. Both use the
 owning island's update endpoint.
 
 <figure class="interact-flow" aria-labelledby="update-caption">
-  <div class="flow-heading"><span class="flow-dot"></span> An island update <span class="flow-tag">PHP interaction</span></div>
+  <div class="flow-heading"><span class="flow-dot"></span> Add one <span class="flow-tag">Counter update</span></div>
   <div class="flow-node flow-browser">
     <span class="flow-label">1 · Browser</span>
-    <strong>Call the Interact bridge or synchronize a model</strong>
-    <span>Send the signed snapshot, writable edits, and any action through fetch.</span>
+    <strong>Send the increment action</strong>
+    <span>The browser posts the counter’s signed snapshot and action name to Interact.</span>
   </div>
   <div class="flow-arrow" aria-hidden="true">↓</div>
   <div class="flow-node">
     <span class="flow-label">2 · CakePHP update endpoint</span>
     <strong>Verify, restore, and authorize</strong>
-    <span>Verify the snapshot. Construct a fresh PHP island, initialize it, restore declared values, and apply accepted inputs before authorization.</span>
+    <span>Verify the snapshot, initialize a fresh CounterIsland, restore the count of 0 and check access.</span>
   </div>
   <div class="flow-arrow" aria-hidden="true">↓</div>
   <div class="flow-node flow-island">
     <span class="flow-label">3 · Authorized PHP behavior</span>
-    <strong>Run hooks and the requested action, then render</strong>
-    <span>Call updated() for changes and any declared action. TemplateView renders the island with its current data.</span>
+    <strong>increment() → render()</strong>
+    <span>PHP changes the count to 1. Interact returns the counter HTML and a new signed snapshot.</span>
   </div>
   <div class="flow-arrow" aria-hidden="true">↓</div>
   <div class="flow-node flow-browser">
     <span class="flow-label">4 · Browser</span>
-    <strong>Accept state and morph this island's HTML</strong>
-    <span>Interact applies HTML through Alpine Morph, preserving newer drafts, focus, and retained local Alpine state. Other islands keep their own state.</span>
+    <strong>Count: 0 → Count: 1</strong>
+    <span>Alpine Morph updates the counter. The search field, results and surrounding page stay in place.</span>
   </div>
   <figcaption id="update-caption">The browser keeps the new signed snapshot for the next interaction. The original controller action, layout, and mount() do not run again.</figcaption>
 </figure>
@@ -153,7 +158,7 @@ use the same authorized action lifecycle.
 ## Nested and page islands
 
 An island template can mount child islands with the same helper. Each child has
-its own PHP class, template, state, and requests. Stable keys let a parent update
+its own PHP class, rendering choice, state, and requests. Stable keys let a parent update
 preserve matching children and their drafts. Use explicit [reactive props or
 model bindings](/guide/nesting) to connect parent and child values, and
 [events](/guide/events) to coordinate siblings.

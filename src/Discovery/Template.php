@@ -12,7 +12,7 @@ use ReflectionClass;
 use function Cake\Core\pluginSplit;
 
 /**
- * Compiles a native view target from an island's class structure and plugin ownership.
+ * Selects an inline method or native view from the island class and its plugin ownership.
  *
  * Only trusted declaration metadata selects view paths. CakePHP retains responsibility
  * for template lookup, theme precedence, and application overrides.
@@ -67,7 +67,7 @@ readonly class Template
     }
 
     /**
-     * Compile one owner-relative native target without changing the declared attribute.
+     * Resolve the class's rendering choice without changing the declared attribute.
      *
      * @param \ReflectionClass<\Interact\Island> $reflection Class whose namespace supplies the default path.
      */
@@ -75,11 +75,14 @@ readonly class Template
     {
         $template = $declaration->template;
         $element = $declaration->element;
-        if ($template === null && $element === null) {
+        $inline = null;
+        if ($reflection->hasMethod('render')) {
+            $inline = new InlineRender($reflection->getMethod('render'));
+        } elseif ($template === null && $element === null) {
             $relative = Name::relative($reflection, $this->plugin);
             if ($relative === null) {
                 throw new InvalidArgumentException(
-                    'Infer island templates from an Island namespace, or declare an explicit template or element.',
+                    'Use an Island namespace, declare an explicit template or element, or define render().',
                 );
             }
 
@@ -97,6 +100,7 @@ readonly class Template
             template: $template === null ? null : $this->qualifyTarget($template),
             element: $element === null ? null : $this->qualifyTarget($element),
             tag: $declaration->tag,
+            inline: $inline,
         );
     }
 

@@ -15,3 +15,4 @@ declare(strict_types=1);
     <h2>HTML</h2>
     <?= $this->Interact->render('Article/NativeForm') ?>
 </section>
+<?= $this->Interact->render('ExpressionProbe') ?>

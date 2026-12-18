@@ -1,6 +1,6 @@
 ---
 title: Quickstart
-description: Build a working counter with a PHP action, a native CakePHP template, and a mount call in an existing page.
+description: Build a working counter with one PHP island class and a mount call in an existing CakePHP view.
 ---
 
 <!-- #region quickstart -->
@@ -11,24 +11,21 @@ description: Build a working counter with a PHP action, a native CakePHP templat
 
 # Quickstart
 
-Build a counter that updates without reloading its surrounding page. You will
-add a PHP class, a template, and one mount call to an existing controller view.
+Build a counter that updates without reloading the page. Put its state, action
+and HTML in one PHP class, then mount it in an existing CakePHP view.
 
-Complete [installation](/installation) first: load the plugin and helper, serve
-the included browser runtime, output the layout's script block, and keep CSRF
-middleware enabled. The runtime includes Alpine. No database or separate
-JavaScript file is needed for this example.
-
-Alpine handles browser events and presentation. Interact supplies `$server` to
-connect those expressions to PHP. After this counter, the
-[Alpine and Interact](/guide/alpine) primer adds local state and transitions.
+Complete [installation](/installation) first. Load the plugin and helper, serve
+the included browser runtime, output the layout's script block and keep CSRF
+middleware enabled. The runtime includes Alpine.
 
 ## Declare an island
 
-Create `src/Island/CounterIsland.php`. Interact resolves `Counter` to this class
-when the helper renders it. No registration or discovery attribute is required.
+Create `src/Island/CounterIsland.php` and add the **Mount** line to an existing
+page template, such as `templates/Articles/index.php`.
 
-```php [src/Island/CounterIsland.php]
+::: code-group
+
+```php [Island]
 <?php
 declare(strict_types=1);
 
@@ -37,11 +34,10 @@ namespace App\Island;
 use Interact\Attribute\Action;
 use Interact\Attribute\State;
 use Interact\Island;
+use Interact\View\Helper\ServerHelper;
 
 /**
- * Keeps a count for one region and changes it through a server action.
- *
- * Save as src/Island/CounterIsland.php.
+ * Counts clicks for one mount on the page.
  */
 class CounterIsland extends Island
 {
@@ -49,96 +45,95 @@ class CounterIsland extends Island
     public int $count = 0;
 
     /**
-     * Increase this island's count when its button is pressed.
+     * Add one to this counter.
      */
     #[Action]
     public function increment(): void
     {
         $this->count++;
     }
+
+    /**
+     * Show the current count and disable the button during an update.
+     */
+    public function render(ServerHelper $server): string
+    {
+        return <<<HTML
+            <p aria-live="polite">Count: {$this->count}</p>
+            <button
+                type="button"
+                @click="{$server->call('increment')}"
+                :disabled="{$server->busy}"
+            >
+                Add one
+            </button>
+            HTML;
+    }
 }
 ```
 
-`State` keeps `$count` between requests. Without `writable: true`, the browser
-cannot assign it directly. `Action` exposes `increment()` as an intentional way
-to change that value.
-
-<span id="write-the-element"></span>
-
-## Write the template
-
-The inferred template receives `$count` on the initial render and every update:
-
-```php [templates/island/counter.php]
-<?php
-declare(strict_types=1);
-
-/**
- * templates/island/counter.php
- *
- * @var int $count
- */
-?>
-<p aria-live="polite">Count: <?= (string)$count ?></p>
-<button
-    type="button"
-    @click="$server.call('increment')"
-    :disabled="$server.busy"
->
-    Add one
-</button>
-<p role="alert" x-text="$server.error ? $server.error.message : ''"></p>
-```
-
-`@click` is Alpine's shorthand for an event listener; `$server.call('increment')`
-is the Interact operation that sends a request to PHP. Alpine's `:disabled`
-binding reads `$server.busy`, and `x-text` displays a request failure. These
-bindings update in the browser without making requests of their own.
-
-## Mount it in an existing page
-
-In a template already rendered by your application, add:
-
-```php [templates/Articles/index.php]
-<?php
-declare(strict_types=1);
-
-/**
- * templates/Articles/index.php
- *
- * @var \Cake\View\View $this
- */
-?>
-<h1>Articles</h1>
+```php [Mount]
 <?= $this->Interact->render('Counter') ?>
 ```
 
-`Counter` resolves to `App\Island\CounterIsland`. Its default template is
-`templates/island/counter.php`; underscored names such as `article_editor` resolve
-to `ArticleEditorIsland`.
+:::
 
-Open your existing articles page. You should see **Count: 0**. Press **Add one**:
-the count becomes **1**, and the heading and surrounding layout stay in place.
-Each click sends a POST to the update endpoint. If the count does not change,
-follow [the troubleshooting checks](/troubleshooting).
+## Mount it in an existing page
 
-Your controller needs no AJAX branch. It still renders its normal action template
-on the first request; later requests go directly to Interact's update endpoint.
+The mount call resolves `Counter` to `App\Island\CounterIsland`. Interact calls
+`render()` to produce the initial HTML. No separate island template is required.
+
+Open the page. You should see **Count: 0**. Press **Add one** and the count
+changes to **1**. The surrounding page stays in place. If the count does not
+change, follow the [troubleshooting checks](/troubleshooting).
+
+- `#[State]` keeps `$count` between requests. The browser cannot assign it directly.
+- `#[Action]` lets the browser call `increment()`. PHP changes the count.
+- `render()` returns the updated HTML. The [PHP helper](/reference/server#php-expression-helper)
+  turns `{$server->call('increment')}` into an Alpine expression. Clicking the
+  button sends the request. `:disabled` keeps the button disabled while it runs.
+
+The count is an integer. When you add text from a user, escape it with `h()`
+before interpolating it. See [inline rendering](/guide/islands#inline-rendering).
 
 ## Add an independent counter
 
-Render the same island name again with distinct stable keys:
+Replace the single mount with two calls that use distinct keys.
 
 ```php
 <?= $this->Interact->render('Counter', key: 'first') ?>
 <?= $this->Interact->render('Counter', key: 'second') ?>
 ```
 
-Each starts at zero and updates independently. Reloading the page starts fresh:
-the count is interaction state, and this example does not save it to a database.
+Each counter starts at zero and updates independently. Reloading the page
+resets both counts because this example saves nothing to a database.
 
-See [Conventions](/guide/conventions) for organizing related islands into matching
-class and template folders.
+<span id="write-the-element"></span>
+<span id="write-the-template"></span>
+
+## Optional separate template
+
+If you prefer a separate file, remove `render()` and the `ServerHelper` import
+from `CounterIsland`. Put the markup in `templates/island/counter.php`.
+Keep the same mount call.
+
+```php
+<?php
+declare(strict_types=1);
+
+/** @var int $count */
+?>
+<p aria-live="polite">Count: <?= (string)$count ?></p>
+<button type="button" @click="$server.call('increment')" :disabled="$server.busy">
+    Add one
+</button>
+<p role="alert" x-text="$server.error ? $server.error.message : ''"></p>
+```
+
+The template receives `$count` on each render. Here `$server` is part of the
+Alpine expression in plain HTML. The last line displays request errors.
+See [Conventions](/guide/conventions) for template paths and
+[Alpine and Interact](/guide/alpine) to add local state and transitions.
 
 ## Choose your next step
 

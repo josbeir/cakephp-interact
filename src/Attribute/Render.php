@@ -16,7 +16,7 @@ use InvalidArgumentException;
 final readonly class Render
 {
     /**
-     * Infer a native island template unless a template or element is explicitly selected.
+     * Choose a file target or customize the root tag, including for inline render methods.
      */
     public function __construct(
         public ?string $template = null,
