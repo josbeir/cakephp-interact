@@ -47,7 +47,7 @@ readonly class InlineRender
             || count($parameters) > 2
             || $this->withView
             && (string)$parameters[1]->getType() !== TemplateView::class
-            || array_any($parameters, static fn(ReflectionParameter $parameter): bool => $parameter->isPassedByReference())
+            || array_any($parameters, static fn(ReflectionParameter $param): bool => $param->isPassedByReference())
         ) {
             throw new InvalidArgumentException(sprintf(
                 '%s::render() must be a public instance method returning string. '

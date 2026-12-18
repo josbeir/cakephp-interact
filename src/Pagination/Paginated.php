@@ -13,14 +13,15 @@ use Cake\Datasource\Paging\PaginatedResultSet;
  * Templates can iterate and inspect this result normally. Neither rows nor link
  * bookkeeping enter the island snapshot.
  *
- * @extends \Cake\Datasource\Paging\PaginatedResultSet<int, mixed>
+ * @template TKey of array-key
+ * @extends \Cake\Datasource\Paging\PaginatedResultSet<TKey, mixed>
  */
 class Paginated extends PaginatedResultSet
 {
     /**
      * Preserve the native result contract while identifying its explicitly declared paging fields.
      *
-     * @param \Cake\Datasource\Paging\PaginatedInterface<int, mixed> $result Native numeric results.
+     * @param \Cake\Datasource\Paging\PaginatedInterface<TKey, mixed> $result Native numeric results.
      * @param list<string> $fields Conventional browser-controlled paging names.
      */
     public function __construct(
