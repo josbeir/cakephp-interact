@@ -27,8 +27,10 @@ Install the optional CakePHP 5 integration and run a Mercure 1.x hub:
 composer require josbeir/cakephp-mercure:^0.3.1
 ```
 
-Supply the provider configuration before loading Interact in application bootstrap.
-This example configures Mercure explicitly instead of loading its default config file:
+This example uses [manual registration](/installation#load-the-plugin) in
+`src/Application.php` so you can configure Mercure before loading Interact.
+If you used the CLI, move the Interact registration out of `config/plugins.php`
+when you add it here.
 
 ```php
 use Cake\Core\Configure;

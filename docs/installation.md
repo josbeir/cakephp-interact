@@ -30,14 +30,30 @@ composer require josbeir/cakephp-interact:dev-cake6 --with-all-dependencies
 
 ## 2. Load the plugin {#load-the-plugin}
 
-In `src/Application.php`, import the plugin and load it in `bootstrap()`.
+Run CakePHP’s `plugin load` command to add Interact to `config/plugins.php`.
+Prefer to register it in `src/Application.php`? Use the **Manual** tab instead.
 
-```php
+::: code-group
+
+```sh [CLI]
+bin/cake plugin load Interact
+```
+
+```php [Manual]
+// src/Application.php, alongside the other imports
 use Interact\InteractPlugin;
 
-// In bootstrap(), after parent::bootstrap()
-$this->addPlugin(InteractPlugin::class);
+// In the Application class
+public function bootstrap(): void
+{
+    parent::bootstrap();
+    $this->addPlugin(InteractPlugin::class);
+
+    // Keep the rest of your bootstrap code here.
+}
 ```
+
+:::
 
 ## 3. Load the helper {#load-the-helper}
 

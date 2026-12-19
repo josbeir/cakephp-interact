@@ -26,13 +26,26 @@ rendered the page doesn’t run again, so its access checks won’t run either.
 
 ### Separate admin and public routes
 
-For separate administrative/public scopes, disable the plugin's default routes and connect the update controller within your existing route scopes:
+For separate admin and public scopes, disable the plugin’s default routes.
+Update the entry where you [loaded Interact](/installation#load-the-plugin).
+The CLI adds it to `config/plugins.php`.
 
-```php
+::: code-group
+
+```php [config/plugins.php]
+'Interact' => ['routes' => false],
+```
+
+```php [Application.php]
 use Interact\InteractPlugin;
 
+// In bootstrap()
 $this->addPlugin(InteractPlugin::class, ['routes' => false]);
 ```
+
+:::
+
+Then connect the update controller inside each route scope.
 
 ```php
 use Cake\Routing\RouteBuilder;
