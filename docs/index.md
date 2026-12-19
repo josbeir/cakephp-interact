@@ -7,24 +7,21 @@ description: Add live search, inline editing and other interactive features to a
 
 # What is CakePHP Interact?
 
-CakePHP Interact lets you build interactive pages with PHP and CakePHP
-templates. **Interact handles the communication between the browser and
-your PHP code.** You can update part of a page without writing a JavaScript
-request handler or building a separate API endpoint for each interaction.
+CakePHP Interact is a plugin that lets you build interactive pages in PHP
+with the CakePHP templates you already know.
 
-For example, to add live search to an article list, you bind the search field
-to a PHP property and use it in your Table finder. As you type, Interact
-sends the search term to CakePHP, receives the rendered HTML and updates
-the list without reloading the page. The cursor stays in the search field.
+Say you’ve built an article search. You’ve got a finder, a search field
+and a perfectly good list of results. Now you’d like the results to update
+as you type.
 
-The search field and results together form an **island**. Each island
-handles its own updates. You can add one to an existing view or use one for
-an [entire page](/guide/page-islands).
+This is usually where you start writing JavaScript. You’ll need to send
+the search term to CakePHP, get the results back and replace the list.
+Oh, and keep the cursor in the search field.
 
-Combine islands with [enhanced navigation](/directives/navigate) and your
-app can feel like a single-page application (SPA). Visitors can follow links
-without a full page reload while CakePHP still handles routing and renders
-each page on the server.
+**Interact handles that conversation between the browser and PHP for you.**
+Bind the field to a PHP property and pass its value to your existing
+finder. You get live results without writing a JavaScript request handler
+or building a separate API endpoint.
 
 <span id="a-php-class-an-element-one-mount-call"></span>
 <span id="build-an-interactive-region"></span>
@@ -35,6 +32,14 @@ each page on the server.
 
 [Install Interact](/installation) and [build your first island](/getting-started),
 or [try the search demo](/demo#search).
+
+The search field and results make up an **[island](/guide/islands)**,
+a part of the page that can update on its own. You can drop one into an
+existing view or make the [whole page an island](/guide/page-islands).
+
+Add [enhanced navigation](/directives/navigate) and your app can feel like
+a single-page application (SPA). Visitors can follow links without a full
+page reload. CakePHP still routes each request and renders the page.
 
 ## Features
 
@@ -54,11 +59,13 @@ or [try the search demo](/demo#search).
 
 ## A few examples
 
-In an **article list**, give each row its own editor. When someone saves an
-article, use an event to refresh the list. A draft in another row stays open.
+Suppose two articles need a quick edit. Give each row in your **article
+list** its own editor and you can save one article while the other draft
+stays open. An event tells the list when to refresh.
 
-On a **reporting page**, let people filter the data and generate a report.
-Stream progress as PHP works, then offer the finished file for download.
+Maybe your monthly **report** takes a minute to generate. While PHP works,
+stream progress to the page. When the report’s ready, offer the file
+for download.
 
 [Explore more examples and their source code](/demo#try-the-interactions).
 
@@ -71,9 +78,9 @@ Stream progress as PHP works, then offer the finished file for download.
 
 ## How does it fit into CakePHP?
 
-Interact follows [CakePHP naming conventions](/guide/conventions). Call
-`render('Counter')` on the Interact helper and it finds the matching files
-automatically.
+If you’ve ever let CakePHP find a template for a controller action, you
+know the idea. Ask the Interact helper to `render('Counter')` and it follows
+[CakePHP naming conventions](/guide/conventions) to find these files.
 
 - Island class — `src/Island/CounterIsland.php`
 - Default template — `templates/island/counter.php`
@@ -83,9 +90,9 @@ you can also [return HTML directly from the class](/guide/islands#inline-renderi
 
 <span id="application-owned-alpine"></span>
 
-[Alpine](/guide/alpine) handles local interactions like opening a dropdown.
-When a reader saves an edit, Interact calls your PHP action. Your application
-checks permissions, validates the changes and saves the record.
+Opening a dropdown? [Alpine](/guide/alpine) can handle that in the browser.
+Saving an article takes a trip to the server. Interact calls your PHP
+action, where you check permissions, validate the changes and save the record.
 
 [Follow a click from the browser to PHP and back](/how-it-works).
 

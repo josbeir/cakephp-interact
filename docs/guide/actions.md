@@ -7,13 +7,15 @@ description: Declare callable PHP methods, pass arguments, and validate applicat
 
 # Actions
 
-An action is a PHP method the browser can call. In the
-[Quickstart counter](/getting-started), the button calls `increment()`.
+An action is a PHP method you let the browser call. In the
+[Quickstart counter](/getting-started), that’s `increment()`. In an
+article editor, it might be `save()` or `publish()`.
 
 ## Call an action {#action}
 
-Import `Interact\Attribute\Action` and mark the public instance method
-with `#[Action]`. Interact only exposes methods you mark.
+You choose which methods the browser can call. Import
+`Interact\Attribute\Action` and add `#[Action]` to a public instance method.
+Other public methods stay out of reach.
 
 ```php
 #[Action]
@@ -23,28 +25,34 @@ public function increment(): void
 }
 ```
 
-In a template, call it from an Alpine event handler.
+In a CakePHP template, use Alpine’s `@click` to call the action.
 
 ```html
 <button type="button" @click="$server.call('increment')">Add one</button>
 ```
 
-PHP runs the method and renders the island again. In an inline `render()`
-heredoc, write `@click="{$server->call('increment')}"` to generate the same
-expression.
+Click **Add one** and PHP runs `increment()`. Interact renders the island
+again so you see the new count.
+
+Writing HTML inside `render()`? Use `@click="{$server->call('increment')}"`
+in the heredoc. The [PHP helper](/reference/server#php-expression-helper)
+writes the same Alpine expression for you.
 
 <span id="pass-an-argument"></span>
 
 ## Passing arguments
 
-To add five at a time, pass a number after the action name.
+Clicking **Add one** gets old pretty quickly. Let’s add a second button
+that passes an amount to `adjust()`.
 
 ```html
 <button type="button" @click="$server.call('adjust', 5)">Add five</button>
 ```
 
-Check the allowed amounts in PHP. Someone can call the action with a value
-that never appeared on a button.
+The button sends `5`. Someone can just as easily send `500`. Both are valid
+integers, so check the allowed amounts in the action itself.
+
+Import `InvalidArgumentException` for this example.
 
 ```php
 #[Action]
@@ -58,17 +66,18 @@ public function adjust(int $amount): void
 }
 ```
 
-Import `InvalidArgumentException`. Arguments must be JSON-compatible and
-match the PHP parameter types. If an argument identifies a record,
-[authorize that record](/guide/authorization) inside the action.
+Arguments must be JSON-compatible and match the PHP parameter types.
+If you accept an article ID, [check the caller’s permission](/guide/authorization)
+to edit **that article** inside the action. They can change the ID too.
 
 <span id="show-progress-and-failures"></span>
 <span id="show-feedback-for-one-action"></span>
 
 ## Show a loading message {#request-feedback}
 
-`pending()` disables the button immediately. `loading()` waits 200 ms by
-default, so a quick response won’t flash a message.
+You’ll want to disable the button as soon as someone clicks it. A loading
+message can wait a moment. Otherwise, even the quickest response comes
+with a flash of “Updating…”.
 
 ```html
 <button
@@ -81,37 +90,46 @@ default, so a quick response won’t flash a message.
 <span x-show="$server.loading('increment')" x-cloak>Updating…</span>
 ```
 
-[`pending()` and `loading()`](/reference/server#pending) can also match
-specific arguments, such as a row ID.
+`pending()` is true straight away. `loading()` waits 200 ms by default.
+If the request finishes sooner, the message never appears.
+
+Have a **Save** button on every row? [Pass the row ID to both methods](/reference/server#pending)
+to show feedback for just the one you clicked.
 
 <span id="submit-a-draft"></span>
 
 ## Form submissions
 
-Use [`x-interact:submit`](/directives/submit) to call an action from a form.
-It captures current bound controls and protects against repeated submissions
-while the request settles. The [article form](/demo#forms) includes
-entity validation and saving.
+Put [`x-interact:submit`](/directives/submit) on the form so pressing Enter
+to submit works too. Interact sends the latest values from bound controls
+and guards against a second submission while the first is in progress.
+
+The [article form](/demo#forms) shows where CakePHP validates and saves the entity.
 
 <span id="synchronize-without-an-action"></span>
 
 ## Synchronization without an action
 
-`$server.sync()` sends current edits and renders the island without invoking an
-action. Its [API entry](/reference/server#sync) describes refresh behavior.
+A preview is a good reason to send a draft to PHP before you’re ready to
+save it. [`$server.sync()`](/reference/server#sync) sends the current edits
+and renders the island again. It won’t call your `save()` action.
 
 ## Authorization and retries
 
-`authorize()` runs on every update before application hooks, actions, and
-rendering. Read the current identity from `IslandContext`; transported IDs do
-not establish current access.
+Someone who could edit an article when they opened the page might have
+lost access by the time they click **Save**. Use [`authorize()`](/guide/authorization)
+to check the current user’s access on every update. Get their identity
+from `IslandContext`. Interact runs `authorize()` before `updated()`, the
+action and rendering.
 
-Actions queue in order within an island and are never automatically retried.
-A failed connection can occur after an operation completed. See
-[error handling](/guide/failures) before implementing recovery for persistent
-operations.
+Interact queues actions in order within an island and never retries them
+automatically. A save can succeed even if the response never reaches the
+browser. Before offering a **Try again** button, consider what would happen
+if the operation ran twice. See [Handling failures](/guide/failures).
 
-Actions can also [redirect](/guide/redirects-and-downloads) or request a [download](/guide/redirects-and-downloads#downloads) through PHP helpers. The template still uses `$server.call()`.
+An action can also [redirect](/guide/redirects-and-downloads) or start a
+[download](/guide/redirects-and-downloads#downloads). The template still
+uses `$server.call()`.
 
 ## Listening for events
 
@@ -120,8 +138,9 @@ Interact matches event details to PHP parameters by name.
 
 ## Renderless actions {#renderless-actions}
 
-If Alpine displays the count, PHP can send the new value and skip rendering
-the HTML. Change the attribute on `increment()` and let `x-text` display it.
+Only one number changes on each click. Why send back the whole button
+and paragraph? With `#[Action(render: false)]`, PHP can send the new count
+and let Alpine display it with `x-text`.
 
 ```php
 #[Action(render: false)]
@@ -136,16 +155,22 @@ public function increment(): void
 <button type="button" @click="$server.call('increment')">Add one</button>
 ```
 
-The action still runs on the server. Interact returns state and events but
-skips `viewData()`, rendering and DOM updates from PHP. Text printed by PHP
-and child markup stay as they were until the next render. Existing children
-stay interactive. See the [draft editor](/demo#renderless-actions) for a save
-that leaves the form in place.
+PHP still runs the action and sends back state and events. Interact skips
+`viewData()`, rendering and the resulting HTML update.
+
+**Count stuck at zero?** Check who’s printing it. If you kept the
+Quickstart’s `{$this->count}`, you’re still looking at the HTML PHP
+sent on the first render. Use `x-text` as above to see the count change
+on every click.
+
+Child islands stay interactive and keep their current markup until the
+next render. The [draft editor](/demo#renderless-actions) uses this approach
+to save a draft while leaving the form in place.
 
 ### Conditional rendering
 
-Call `$this->skipRender()` inside an action to skip just this render.
-For example, show a PHP summary only when the count reaches a multiple of ten.
+Suppose you also have a summary that PHP should update every ten clicks.
+Use a regular `#[Action]` and call `$this->skipRender()` on the clicks in between.
 
 ```php
 #[Action]
@@ -179,7 +204,11 @@ The usual authorization, queue, draft and submission protections still apply.
 
 ## Streaming actions
 
-`#[Action(stream: true)]` enables `stream()`, `streamElement()`, and
-`streamEvent()` during execution. Call it through the same `$server.call()` API.
-Combine it with `render: false` to retain incremental output without a final morph.
-See [Streaming](/guide/streaming) for targets, completion, and deployment requirements.
+If a report takes a while to generate, you can show progress as the action
+runs. Mark the method with `#[Action(stream: true)]` and use `stream()`,
+`streamElement()` or `streamEvent()`. Call the action with `$server.call()`
+as usual.
+
+Add `render: false` to keep the streamed output in place when the action
+finishes. See [Streaming](/guide/streaming) for targets, completion and
+deployment requirements.

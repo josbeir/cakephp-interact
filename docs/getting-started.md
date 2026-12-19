@@ -9,16 +9,18 @@ description: Build a working counter with one PHP island class and a mount call 
 
 # Quickstart
 
-An island is part of a CakePHP page that can update on its own. This counter
-adds one each time you press a button.
+Let’s put a counter on a page you already have. Each click will run a PHP
+method and update just the counter. In Interact, that little piece of the
+page is called an **island**.
 
-[Install Interact](/installation#install-in-your-application) first. Use
-`dev-main` for this inline example. The package includes Alpine.
+[Install Interact](/installation#install-in-your-application) first. You’ll
+need `dev-main` to return HTML directly from the class. Alpine comes with it.
 
 ## Declare an island
 
-1. Save **Island** as `src/Island/CounterIsland.php`.
-2. Copy **Mount** into an existing page, such as `templates/Articles/index.php`.
+1. Save the code in the **Island** tab as `src/Island/CounterIsland.php`.
+2. Copy the line in the **Mount** tab into an existing template, such as
+   `templates/Articles/index.php`, where you’d like the counter to appear.
 
 ::: code-group
 
@@ -71,21 +73,32 @@ class CounterIsland extends Island
 
 ## Try the counter {#mount-it-in-an-existing-page}
 
-The name `Counter` in the mount call tells Interact to load `CounterIsland`.
+Open the page and click **Add one**. You should see **Count: 0** change to
+**Count: 1** without the page reloading.
 
-Open your page and click **Add one**. You should see **Count: 0** change to
-**Count: 1** without the page reloading. Reload the page and the count starts
-at zero again.
+Click a few more times, then reload the page. Back to zero.
 
-- `#[State]` keeps `$count` between clicks.
-- `#[Action]` lets the button call `increment()` on the server.
-- `render()` returns the HTML for the new count. The button stays disabled
-  while the request runs.
+How did the counter remember the number between clicks? Each click starts
+a fresh PHP request. `#[State]` tells Interact to carry `$count` over to the
+next one. Reloading the page gives you a new counter. We haven’t saved
+anything to a database.
 
-When you interpolate user text into HTML, escape it with `h()` first.
+If the [button does nothing](/troubleshooting#the-page-renders-but-buttons-do-nothing),
+check that the browser has loaded Interact.
 
-[See what happens when you click the button](/how-it-works#from-interaction-to-html-update)
-or [troubleshoot a button that does nothing](/troubleshooting#the-page-renders-but-buttons-do-nothing).
+## Follow a click
+
+The `'Counter'` in your mount call is how Interact finds `CounterIsland`.
+When you click the button, `@click` asks Interact to call `increment()`.
+The `#[Action]` attribute makes that method available to the browser.
+
+PHP adds one to `$count` and `render()` returns the updated HTML. In the
+meantime, `$server->busy` keeps the button disabled.
+
+We’re printing an integer here. If you try this with text someone typed,
+escape it with `h()` before putting it in the HTML.
+
+[See the full round trip](/how-it-works#from-interaction-to-html-update).
 
 <span id="choose-your-next-step"></span>
 

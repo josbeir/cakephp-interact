@@ -5,34 +5,47 @@ description: Declare, mount, and render interactive PHP regions in CakePHP.
 
 # Islands
 
-An island is a PHP class that renders part of a page and handles its updates.
-The [Quickstart counter](/getting-started) is a complete example.
+An island is a part of a page that can update on its own. A PHP class
+looks after its state, handles clicks and renders the HTML.
 
-For a specific argument, see [`InteractHelper::render()` mount options](#mount-options)
-or [`#[Render]` template and element options](#render-options).
+Take an article list. If all you need is the same byline under every
+title, a CakePHP element will do nicely. If you’d like to edit a title
+right there in the list and save it without disturbing the other rows,
+that editor makes a good island.
+
+We’ll use the [Quickstart counter](/getting-started) here so you can try
+everything without setting up a database.
+
+Looking for an option? Jump to [`InteractHelper::render()`](#mount-options)
+or [`#[Render]`](#render-options).
 
 ## Declaring an island
 
-Put the class in `src/Island/` and end its name with `Island`. For example,
-`src/Island/CounterIsland.php` contains `App\Island\CounterIsland`. Extend
-`Interact\Island` and declare the state and actions the browser can use.
+Put the class in `src/Island/` and end its name with `Island`. Our
+counter lives in `src/Island/CounterIsland.php` and its full class name
+is `App\Island\CounterIsland`. Extend `Interact\Island` and declare the
+[state](/guide/state) and [actions](/guide/actions) the browser can use.
 
 ## Mounting
 
-Place this line in the CakePHP view where you want the counter.
+In a CakePHP view, put this line wherever you’d like the counter to appear.
 
 ```php
 <?= $this->Interact->render('Counter') ?>
 ```
 
-The helper creates a new counter and returns its HTML. On later clicks
-Interact restores the count and calls the action. The controller and page
-layout only run for the initial page request.
+Click **Add one** and Interact [creates a fresh instance](/guide/lifecycle#update)
+of `CounterIsland`, restores the count and calls `increment()`. The page
+controller and layout sit this one out.
 
 ### Passing initial values
 
-To start at a particular count, add a prop to `CounterIsland` and copy it
-into the existing `$count` property when the island first appears.
+Say you’d like one counter to start at five. You could change the default
+value of `$count`, but then _every_ counter would start at five.
+
+Instead, give the page a way to choose the starting value. Add a
+[**prop**](/guide/state#prop) to `CounterIsland` and copy it into `$count`
+in `mount()`.
 
 ::: code-group
 
@@ -55,55 +68,81 @@ public function mount(): void
 
 :::
 
-Pass values explicitly. Each island has its own view variables, even when
-the page already has a variable with the same name.
+`mount()` runs once. That’s why your first click takes you to six and your
+second to seven. If you set the count back to five on every request,
+you’d be stuck at six.
+
+Pass the starting value explicitly, even if your controller already sets
+an `$initial` variable. Each island has its own view variables.
 
 ### Repeated islands
 
-Give each counter its own stable key. Click the first button and only the
-first count changes.
+Try putting two counters on the same page. Give each a stable `key` so Interact
+can tell them apart.
 
 ```php
 <?= $this->Interact->render('Counter', key: 'first') ?>
 <?= $this->Interact->render('Counter', key: 'second') ?>
 ```
 
-In a loop, use a record ID that stays with the item when you reorder the list.
+Click **Add one** on the first counter. The second stays put.
 If both counters write to the URL, give each a distinct
 [`urlPrefix`](/guide/url-state#independent-islands).
 
+In a loop, use the record ID as the key. Sort a list of articles by title
+and a different article may end up in the first row. You want any open
+editor to follow its article.
+
 ## Inline rendering
 
-For a few lines of markup, return HTML directly from the class.
-Import `Interact\View\Helper\ServerHelper` at the top of the file.
+Does a counter really need its own template file?
+
+Probably not. For a few lines of markup, return the HTML right from
+`render()`. Import `Interact\View\Helper\ServerHelper` at the top of the file.
 
 ```php
 public function render(ServerHelper $server): string
 {
     return <<<HTML
         <p aria-live="polite">Count: {$this->count}</p>
-        <button type="button" @click="{$server->call('increment')}">Add one</button>
+        <button
+            type="button"
+            @click="{$server->call('increment')}"
+        >
+            Add one
+        </button>
         HTML;
 }
 ```
 
-The [PHP helper](/reference/server#php-expression-helper) escapes its output
-for quoted HTML attributes. Escape user text yourself. For example, import
-`use function Cake\Core\h;`, assign `$label = h($this->label);` and put
-`{$label}` in the HTML.
+The [PHP helper](/reference/server#php-expression-helper) escapes the
+expression for the quoted `@click` attribute. For text someone typed,
+use CakePHP’s `h()` as usual.
 
-Keep `render()` read-only. Interact reserves this public instance method,
-including inherited versions. It cannot be an `#[Action]`. You can add
-[`TemplateView $view`](/reference/rendering#inline-view-data) as a second
-parameter to access elements, helpers and computed data.
+For example, if the button label comes from a user, import
+`use function Cake\Core\h;` and escape the label before the heredoc.
+
+```php
+$label = h($this->label);
+```
+
+Now put `{$label}` where you see **Add one**.
+
+Keep `render()` read-only. You can add [`TemplateView $view`](/reference/rendering#inline-view-data)
+as a second parameter for helpers, elements and computed data. Interact
+reserves `render()` as a public instance method, even when you inherit it.
+You can’t mark it with `#[Action]`.
 
 ## Template convention
 
-Use a separate template when the markup grows or your package doesn’t
-include `ServerHelper`. In the [Quickstart counter](/getting-started), leave out `render()`
-and the `ServerHelper` import. Keep the state, action and mount call.
+Once the markup starts getting in the way of your PHP, move it into a
+regular CakePHP template. The state, action and mount call stay exactly
+as they are.
 
-Save this as `templates/island/counter.php`.
+Remove `render()` and the `ServerHelper` import from the
+[Quickstart counter](/getting-started). Save the following as
+`templates/island/counter.php`. This also works if your package doesn’t
+include `ServerHelper`.
 
 ```php
 <?php
@@ -118,8 +157,10 @@ declare(strict_types=1);
 <p role="alert" x-text="$server.error ? $server.error.message : ''"></p>
 ```
 
-In plain HTML, `$server` belongs to Alpine. To build an expression in PHP,
-use `$this->Server`. The template receives `$count` on each render.
+Notice the change from `$server->call('increment')` to `$server.call('increment')`.
+You’re writing the Alpine expression directly in HTML now. If you need to
+build one in PHP, use [`$this->Server`](/reference/server#php-expression-helper).
+The template receives `$count` on each render.
 
 ::: details How does Interact find my template?
 `Article/Editor` resolves to `App\Island\Article\EditorIsland` and
@@ -134,8 +175,10 @@ Use `Commerce.Article/Editor` for a loaded plugin. See
 
 ## Render options
 
-Use optional `#[Render]` from `Interact\Attribute` to select another template,
-reuse an element, or change the generated root tag:
+You can leave `#[Render]` off entirely for the counter above. Reach for
+it when you want to use a different template, reuse an element or change
+the tag around the island. Import `Interact\Attribute\Render` and put the
+attribute on the class.
 
 ```php
 #[Render(template: 'Articles/edit', tag: 'section')]
@@ -156,8 +199,9 @@ element as well as defining `render()` is an error.
 
 ### Templates and page islands
 
-To reuse an entire controller action template, follow [Page islands](/guide/page-islands).
-An embedded island must use different content from the template that mounts it.
+You can reuse a controller action template for a [page island](/guide/page-islands).
+An embedded island needs its own content. If it used the template that
+mounts it, it would keep mounting itself.
 
 ## Mount options
 
