@@ -1,6 +1,6 @@
 ---
 title: 'Chart updates'
-description: Find this example in the demo and feature documentation.
+description: Update a chart without replacing its canvas.
 search: false
 ---
 
@@ -9,5 +9,7 @@ search: false
 <span id="files"></span>
 <span id="behavior"></span>
 
-See the [demo and source](/directives/ignore#update-a-chart-without-replacing-it) and the
-[feature documentation](/why).
+# Chart updates {#example}
+
+- [Explore the widget examples in the demo](/demo#widgets)
+- [Update a chart without replacing its canvas](/directives/ignore#data-updates)

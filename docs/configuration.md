@@ -5,15 +5,22 @@ description: Configure signing, island views, browser assets, uploads, and JavaS
 
 # Configuration
 
-Interact reads PHP settings from the application's `Interact` configuration key.
-JavaScript timing overrides belong to the application's Alpine plugin installation.
-Every setting is optional.
+All settings are optional. Put PHP overrides under `Interact` in `config/app.php`
+or `config/app_local.php`. Configure [browser timing](#javascript-configuration)
+when you install the Alpine plugin.
 
 ## PHP configuration
 
-Put application defaults in `config/app.php` and environment-specific values in
-`config/app_local.php`. Load configuration before the plugin's services and views
-are constructed.
+To expire a snapshot after 30 minutes, add this entry to the array returned
+by `config/app.php`. Load it before Interact constructs services and views.
+
+```php
+'Interact' => [
+    'snapshots' => ['ttl' => 1800],
+],
+```
+
+::: details Default PHP settings
 
 ```php [config/app.php — configuration excerpt]
 'Interact' => [
@@ -45,9 +52,11 @@ are constructed.
 ],
 ```
 
-Invalid values and unknown keys inside `snapshots`, `view`, `assets`, or `debug` fail when
-configuration is resolved. `scriptOptions` accepts native HtmlHelper options.
-There is no PHP browser-timing configuration.
+:::
+
+Check the spelling of keys under `snapshots`, `view`, `assets` and `debug`.
+Unknown keys and invalid values there cause configuration errors.
+`scriptOptions` accepts native HtmlHelper options.
 
 ### Debug output
 

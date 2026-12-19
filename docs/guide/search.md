@@ -11,7 +11,7 @@ search: false
 
 # Search and pagination
 
-This topic is documented on the following pages:
+Bind the search input with `x-interact:model.live` and paginate the filtered query in PHP.
 
 - [Native pagination](/guide/pagination)
 - [Complete example](/demo#search)

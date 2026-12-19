@@ -7,11 +7,9 @@ description: Reuse an existing controller action template as interactive page co
 
 # Page islands
 
-A page island renders interactive content inside the normal page layout.
-It can reuse an existing action template or [return HTML inline](/guide/islands#inline-rendering).
-
-The island selects the template, the controller selects the island view,
-and the template renders the counter content.
+A page island updates the content of a controller action while keeping its
+layout in place. Here the counter uses the existing `Counters/index` template.
+You can also [return HTML inline](/guide/islands#inline-rendering).
 
 ## Select a native template
 
@@ -122,16 +120,11 @@ island. Pass needed initial values through the ViewBuilder's `interact.props`.
 
 ## Choose embedded or whole-page rendering
 
-| Use an embedded island when…                        | Use a whole-page island when…                |
-| --------------------------------------------------- | -------------------------------------------- |
-| One region needs interaction                        | Most action content updates together         |
-| Several regions need independent drafts             | One island owns the page's interactive state |
-| You want the normal AppView for surrounding content | You can select `IslandView` for this action  |
+Use an [embedded island](/guide/islands) for a single region or for several
+independent drafts. The rest of the page keeps using `AppView`.
 
-`TemplateView` is the internal native renderer for both approaches. `IslandView`
-adds the initial page mount and layout workflow. You only need to select
-`IslandView` for the whole-page approach. See [rendering and services](/reference/rendering)
-for application-specific helpers.
+Choose `IslandView` when one island owns the action’s content. Both approaches
+use [`TemplateView`](/reference/rendering) to render the island itself.
 
 ## Routing and navigation
 

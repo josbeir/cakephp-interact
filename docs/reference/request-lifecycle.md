@@ -5,8 +5,8 @@ description: Observe queued island requests, response application, timings, and 
 
 # Request lifecycle
 
-Request lifecycle events observe accepted island queue work and expose safe browser
-diagnostics. They work with the Composer bundle and npm integration without configuration.
+Listen for `interact:request-finished` to see how long an island request took
+and how it ended. The same events work with the Composer bundle and npm.
 
 ```js
 document.addEventListener('interact:request-finished', (event) => {

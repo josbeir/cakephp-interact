@@ -39,22 +39,11 @@ directives. CakePHP owns queries, validation, authorization, and saving.
 - [Look up the PHP API](https://www.cakeinteract.dev/docs/api.html)
 - [Look up browser bindings and actions](https://www.cakeinteract.dev/docs/reference/browser.html)
 
-Available on [Packagist](https://packagist.org/packages/josbeir/cakephp-interact)
-as `josbeir/cakephp-interact`. The API is experimental.
+Interact requires PHP 8.5, CakePHP 5.4 or later in the 5.x series, and a modern
+browser. The [Composer package](https://packagist.org/packages/josbeir/cakephp-interact)
+includes the browser runtime. You can get started without Node.js or npm.
 
-| Release / branch | CakePHP compatibility          | Composer version |
-| ---------------- | ------------------------------ | ---------------- |
-| `0.2.x`          | 5.4 or later in the 5.x series | `^0.2`           |
-| `main`           | 5.4 or later in the 5.x series | `dev-main`       |
-| `cake6`          | 6 development builds           | `dev-cake6`      |
-
-Published documentation follows the latest `main` release. CakePHP 6-specific
-setup is maintained in the [cake6 branch documentation](https://github.com/josbeir/cakephp-interact/blob/cake6/docs/installation.md)
-until that line is released.
-
-Both branches require PHP 8.5 and modern browsers. See the installation guide for
-setup and compatibility requirements. The standard Composer package includes the
-browser runtime; Node and npm are not required.
+For CakePHP 6.x development, see the [installation guide](https://www.cakeinteract.dev/docs/installation.html#install-in-your-application).
 
 Contributor commands, quality gates, and documentation-site setup are in the
 [contributing guide](https://www.cakeinteract.dev/docs/contributing.html).

@@ -7,12 +7,12 @@ description: Display request failures, choose a recovery action, and customize e
 
 # Error handling
 
-Interact exposes failed requests through `$server.error`. A failure preserves
-local edits, pauses automatic updates, and cancels queued actions and pending
-debounce timers. Actions are never automatically replayed.
+Use `$server.error` when a request fails. Interact keeps local edits, pauses
+automatic updates and cancels queued actions and debounce timers. It never
+replays an action automatically.
 
-Validation errors are available through `$server.errors`. A renderable HTTP 422
-response does not pause updates; see [form validation](/guide/forms).
+For a field that fails validation, use [`$server.errors`](/guide/forms)
+instead. A renderable 422 response lets the user correct the field and continue.
 
 <span id="update-existing-error-bindings"></span>
 
@@ -107,6 +107,73 @@ uploads. Never import an identity, permissions, action, or signed snapshot.
 The [tested recovery example](/demo#recovery) demonstrates copying, reloading or
 signing in, and explicitly restoring a draft for review.
 
+<span id="understand-the-failure"></span>
+
+## Failure reference
+
+`$server.error` is `null` or an object with these fields:
+
+| Field      | Meaning                                                                              |
+| ---------- | ------------------------------------------------------------------------------------ |
+| `code`     | Stable identifier for the failure.                                                   |
+| `message`  | User-facing failure message.                                                         |
+| `status`   | HTTP status, or `null` when no readable response was available.                      |
+| `recovery` | `retry`, `reload`, `authenticate`, or `none`; no recovery action runs automatically. |
+
+::: details Failure codes
+
+| Code                  | Meaning                                                        | Recovery                                           |
+| --------------------- | -------------------------------------------------------------- | -------------------------------------------------- |
+| `snapshot_expired`    | The signed snapshot passed its lifetime                        | Reload                                             |
+| `session_changed`     | The snapshot belongs to a different session                    | Reload                                             |
+| `invalid_snapshot`    | Malformed, tampered, or wrong-scope snapshot                   | Reload                                             |
+| `unauthenticated`     | Authentication is required (401)                               | Application sign-in flow                           |
+| `csrf_failed`         | CakePHP rejected the security token (403)                      | Reload                                             |
+| `forbidden`           | Current access is denied (403)                                 | Application decision                               |
+| `upload_too_large`    | Server rejected an oversized upload (413)                      | Choose a smaller file, then submit explicitly      |
+| `invalid_request`     | Update input was rejected (400)                                | Correct input, then explicitly try again           |
+| `server_error`        | Server returned a 5xx response                                 | Verify the outcome before another explicit attempt |
+| `http_error`          | Another HTTP error status                                      | Application decision                               |
+| `network_error`       | Fetch failed without a response                                | Verify the outcome before another explicit attempt |
+| `unexpected_redirect` | The update redirected instead of returning its protocol        | Reload / check application authentication handling |
+| `invalid_response`    | Invalid JSON, content type, envelope, identity, or root markup | Reload / check application logs                    |
+| `client_error`        | The browser could not prepare or apply the update              | Reload / check browser diagnostics                 |
+
+:::
+
+<span id="inspect-an-outcome-in-javascript"></span>
+
+### JavaScript events and results
+
+The bubbling `interact:error` event contains the same failure fields and fires
+once per failed request, not for each blocked attempt. Removed islands do not
+emit new failure UI. Inspect the [request result](/reference/server#request-results)
+returned by `call()` or `sync()` when the caller needs to handle an outcome.
+
+[Request lifecycle events](/reference/request-lifecycle) provide timings and safe
+outcomes. Those diagnostic events are non-cancelable and cannot intercept requests.
+
+<span id="server-integration"></span>
+
+::: details Server integration
+
+The plugin uses CakePHP's `Exception.beforeRender` event to return safe versioned
+JSON for update exceptions after normal logging. Application-handled responses
+retain their handling; custom error documents receive status-based feedback.
+Exception messages are not parsed to classify failures, and raw error pages and
+traces are not inserted into island HTML.
+
+Updates and deferred initialization require the mounting page path in signed
+identity. A snapshot missing that path returns `invalid_snapshot` (409) before
+application hooks or actions run and requires a fresh mount.
+
+Generated errors include `Interact: true`. The request marker is informational;
+adding it to another route does not enable Interact exception handling. See
+[custom endpoints](/security#custom-endpoints) and
+[request identification](/security#request-identification).
+
+:::
+
 ## Customize the expiry prompt
 
 `snapshot_expired`, `session_changed`, and `csrf_failed` show a native browser
@@ -191,72 +258,5 @@ arriving while its dialog is already visible.
 
 Applications own custom-dialog deduplication. Suppressed events do not consume
 the default prompt allowance. Cancel the event before awaiting asynchronous work.
-
-:::
-
-<span id="understand-the-failure"></span>
-
-## Failure reference
-
-`$server.error` is `null` or an object with these fields:
-
-| Field      | Meaning                                                                              |
-| ---------- | ------------------------------------------------------------------------------------ |
-| `code`     | Stable identifier for the failure.                                                   |
-| `message`  | User-facing failure message.                                                         |
-| `status`   | HTTP status, or `null` when no readable response was available.                      |
-| `recovery` | `retry`, `reload`, `authenticate`, or `none`; no recovery action runs automatically. |
-
-::: details Failure codes
-
-| Code                  | Meaning                                                        | Recovery                                           |
-| --------------------- | -------------------------------------------------------------- | -------------------------------------------------- |
-| `snapshot_expired`    | The signed snapshot passed its lifetime                        | Reload                                             |
-| `session_changed`     | The snapshot belongs to a different session                    | Reload                                             |
-| `invalid_snapshot`    | Malformed, tampered, or wrong-scope snapshot                   | Reload                                             |
-| `unauthenticated`     | Authentication is required (401)                               | Application sign-in flow                           |
-| `csrf_failed`         | CakePHP rejected the security token (403)                      | Reload                                             |
-| `forbidden`           | Current access is denied (403)                                 | Application decision                               |
-| `upload_too_large`    | Server rejected an oversized upload (413)                      | Choose a smaller file, then submit explicitly      |
-| `invalid_request`     | Update input was rejected (400)                                | Correct input, then explicitly try again           |
-| `server_error`        | Server returned a 5xx response                                 | Verify the outcome before another explicit attempt |
-| `http_error`          | Another HTTP error status                                      | Application decision                               |
-| `network_error`       | Fetch failed without a response                                | Verify the outcome before another explicit attempt |
-| `unexpected_redirect` | The update redirected instead of returning its protocol        | Reload / check application authentication handling |
-| `invalid_response`    | Invalid JSON, content type, envelope, identity, or root markup | Reload / check application logs                    |
-| `client_error`        | The browser could not prepare or apply the update              | Reload / check browser diagnostics                 |
-
-:::
-
-<span id="inspect-an-outcome-in-javascript"></span>
-
-### JavaScript events and results
-
-The bubbling `interact:error` event contains the same failure fields and fires
-once per failed request, not for each blocked attempt. Removed islands do not
-emit new failure UI. Inspect the [request result](/reference/server#request-results)
-returned by `call()` or `sync()` when the caller needs to handle an outcome.
-
-[Request lifecycle events](/reference/request-lifecycle) provide timings and safe
-outcomes. Those diagnostic events are non-cancelable and cannot intercept requests.
-
-<span id="server-integration"></span>
-
-::: details Server integration
-
-The plugin uses CakePHP's `Exception.beforeRender` event to return safe versioned
-JSON for update exceptions after normal logging. Application-handled responses
-retain their handling; custom error documents receive status-based feedback.
-Exception messages are not parsed to classify failures, and raw error pages and
-traces are not inserted into island HTML.
-
-Updates and deferred initialization require the mounting page path in signed
-identity. A snapshot missing that path returns `invalid_snapshot` (409) before
-application hooks or actions run and requires a fresh mount.
-
-Generated errors include `Interact: true`. The request marker is informational;
-adding it to another route does not enable Interact exception handling. See
-[custom endpoints](/security#custom-endpoints) and
-[request identification](/security#request-identification).
 
 :::

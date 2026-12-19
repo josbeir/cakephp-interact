@@ -1,21 +1,16 @@
 ---
-title: 'Alpine and Interact'
+title: 'Alpine basics'
 description: Use Alpine for local state, events, bindings, and transitions; use Interact to connect them to PHP.
 ---
 
 <span id="read-island-data-with-alpine-and-javascript"></span>
 <span id="alpine"></span>
 
-# Alpine and Interact
+# Alpine basics {#alpine-and-interact}
 
-Interact is built on [Alpine.js](https://alpinejs.dev/start-here). Use Alpine
-directly for browser behavior: local state, events, bindings, and transitions.
-Interact adds [`$server`](/reference/server) and `x-interact:*` directives to
-connect that behavior to PHP state, actions, and server-rendered HTML.
-
-The standard Composer bundle includes Alpine and starts it for you. You can use
-the examples below without installing Alpine separately or writing a JavaScript
-entry point. Complete [Quickstart](/getting-started) first.
+Alpine lets you add behavior to HTML attributes. Interact includes Alpine
+in its browser script. If you followed [Installation](/installation), you
+can use the examples below without adding a script.
 
 <span id="read-a-php-value-in-the-browser"></span>
 <span id="know-which-data-reaches-javascript"></span>
@@ -24,17 +19,39 @@ entry point. Complete [Quickstart](/getting-started) first.
 
 ## Template expressions
 
-In the [separate counter template](/getting-started#optional-separate-template) from
-Quickstart, replace the **Add one** button with this panel and button.
+Try this on a page that loads the Interact script. The button toggles a paragraph without
+contacting the server.
 
 ```html
-<div x-data="{ expanded: false }">
-  <button type="button" @click="expanded = !expanded" :aria-expanded="expanded">
+<div x-data="{ open: false }">
+  <button type="button" @click="open = !open" :aria-expanded="open">
     Toggle details
   </button>
-  <div x-show="expanded" x-transition.opacity.duration.180ms x-cloak>
-    <p x-text="'Current count: ' + $server.state.count"></p>
-  </div>
+  <p x-show="open" x-transition x-cloak>
+    These details are local to this page.
+  </p>
+</div>
+```
+
+`x-data` gives this block its own `open` value. `@click` runs an expression
+when the button is pressed. `x-show` shows or hides the paragraph, and
+`:aria-expanded` keeps the button’s accessible state in sync.
+
+`@` is short for `x-on:` and `:` for `x-bind:`. Add
+`[x-cloak] { display: none !important; }` to your stylesheet to hide the
+paragraph until Alpine starts. `x-transition` animates changes to `x-show`.
+
+## Local state and PHP state
+
+Put this block inside the [counter’s template](/guide/islands#template-convention).
+Keep the PHP count above it and replace the original button.
+
+```html
+<div x-data="{ open: false }">
+  <button type="button" @click="open = !open" :aria-expanded="open">
+    Toggle details
+  </button>
+  <p x-show="open" x-cloak x-text="'Current count: ' + $server.state.count"></p>
   <button
     type="button"
     @click="$server.call('increment')"
@@ -45,74 +62,28 @@ Quickstart, replace the **Add one** button with this panel and button.
 </div>
 ```
 
-This uses the Quickstart island's declared `count` state and `increment()` action.
-Keep its PHP-rendered count and error feedback. Add
-`[x-cloak] { display: none !important; }` to your application stylesheet to hide
-the panel until Alpine initializes.
+Open the details and press **Add one**. PHP changes the count. Alpine updates
+the paragraph, and the details stay open as long as Interact keeps that
+`x-data` element on the page.
 
-| Syntax                                             | Owner and behavior                                                     |
-| -------------------------------------------------- | ---------------------------------------------------------------------- |
-| `x-data="{ expanded: false }"`                     | Alpine creates local state for this element and its descendants.       |
-| `@click="expanded = !expanded"`                    | Alpine handles a click and changes local state.                        |
-| `:aria-expanded="expanded"`                        | Alpine binds an HTML attribute to an expression.                       |
-| `x-show="expanded"`                                | Alpine toggles visibility without removing the element.                |
-| `x-transition.opacity.duration.180ms`              | Alpine animates the `x-show` visibility change.                        |
-| `x-text="'Current count: ' + $server.state.count"` | Alpine displays an expression that reads Interact's current PHP state. |
-| `@click="$server.call('increment')"`               | Alpine handles the click; Interact sends the PHP action request.       |
-| `:disabled="$server.busy"`                         | Alpine disables the button using Interact's request feedback.          |
-
-`@click` is shorthand for Alpine's `x-on:click`; `:aria-expanded` is shorthand for
-`x-bind:aria-expanded`. Use the shorthand consistently in your templates.
-For conditional CSS, use the same binding syntax: `:class="{ expanded: expanded }"`.
-
-Open the panel, then press **Add one**. Toggling makes no request. Incrementing
-sends a request and updates both the PHP-rendered count and the `x-text` value.
-The panel stays open: Interact preserves local Alpine state on retained elements
-during server HTML updates. Removing or replacing that local component creates
-new state on its next initialization.
-
-`x-transition` here animates visibility controlled by `x-show`. It does not
-automatically animate arbitrary HTML inserted or removed by a PHP update.
-For more variations, see Alpine's [state guide](https://alpinejs.dev/essentials/state),
-[event handlers](https://alpinejs.dev/directives/on), and
-[transitions](https://alpinejs.dev/directives/transition).
-
-## Local state and PHP state
-
-Keep menus, tabs, expanded panels, and other browser-only values in `x-data`.
-Declare state in PHP when PHP needs to read or change it. Reading
-`$server.state.count` stays reactive as Interact accepts responses; copying it
-into `x-data`, such as `{ initialCount: $server.state.count }`, initializes a
-separate local value once.
-
-Props and state are browser-visible. `viewData()` supplies PHP-only variables;
-see [Properties](/guide/state). Browser visibility does not make a PHP property
-writable: model edits require `#[State(writable: true)]`, and PHP actions require
-`#[Action]`.
+Use `$server.state.count` directly to follow changes. Copying it into
+`x-data` gives you only the initial value. Props and state are visible in
+the browser. Values from `viewData()` stay in PHP unless you output them.
 
 ### Input binding
 
-Use Alpine's [`x-model`](https://alpinejs.dev/directives/model) when an input
-only changes local Alpine state. Use [`x-interact:model`](/directives/model)
-when it edits a writable PHP draft. For example, `x-model="filter"` refers to
-a value declared in `x-data`, while `x-interact:model="search"` refers to
-declared writable PHP state. The latter's modifiers control when edits reach PHP;
-its default defers edits until the next action or explicit synchronization.
-
-Choose one model binding per native control. For a custom Alpine component,
-[`x-modelable` with `x-interact:model`](/directives/ignore#custom-inputs) connects
-its local value to a PHP draft. Synchronizing a draft does not save it.
+Bind a field with `x-model` for a browser-only value. Use
+[`x-interact:model`](/directives/model) for a PHP property declared with
+`#[State(writable: true)]`. Choose one binding per field.
 
 ### Events and request feedback
 
-Use Alpine's [`$dispatch`](https://alpinejs.dev/magics/dispatch) for local browser
-events and `@event` listeners to receive them. Interact can also dispatch browser
-events from accepted PHP actions; see [Events](/guide/events).
+Use Alpine’s `$dispatch` and `@event` for local events. An island can also
+[dispatch an event from PHP](/guide/events#dispatch).
 
-Use Alpine bindings to display Interact's feedback, for example
-`x-show="$server.loading('save')"` or `:disabled="$server.pending('save')"`.
-These expressions observe requests; they do not send them. See
-[`$server`](/reference/server) for feedback queries, state, and action methods.
+Show a spinner with `x-show="$server.loading('save')"` or disable a button with
+`:disabled="$server.pending('save')"`. Both observe the request without
+sending another one.
 
 ## CSP build
 
