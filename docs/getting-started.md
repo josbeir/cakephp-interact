@@ -13,8 +13,7 @@ Let’s put a counter on a page you already have. Each click will run a PHP
 method and update just the counter. In Interact, that little piece of the
 page is called an **island**.
 
-[Install Interact](/installation#install-in-your-application) first. You’ll
-need `dev-main` to return HTML directly from the class. Alpine comes with it.
+[Install Interact](/installation) first. The package includes Alpine.
 
 ## Declare an island
 

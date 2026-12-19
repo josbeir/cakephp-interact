@@ -141,8 +141,7 @@ as they are.
 
 Remove `render()` and the `ServerHelper` import from the
 [Quickstart counter](/getting-started). Save the following as
-`templates/island/counter.php`. This also works if your package doesn’t
-include `ServerHelper`.
+`templates/island/counter.php`.
 
 ```php
 <?php

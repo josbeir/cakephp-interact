@@ -166,9 +166,8 @@ try the example and follow the links on both desktop and mobile.
 
 ## Release branches
 
-`main` targets CakePHP 5.4+ for Interact 0.2.x. `cake6` targets CakePHP 6 for
-Interact 2.x development. Both require PHP 8.5. Composer aliases expose these
-branches as `0.2.x-dev` and `2.x-dev`; the API is experimental.
+`main` targets CakePHP 5.4+ and `cake6` targets CakePHP 6.x development.
+Both require PHP 8.5.
 
 Develop shared fixes on `main`, then merge `main` into `cake6` with an ordinary
 merge commit. Adapt CakePHP 6 differences and run that branch's checks before
@@ -180,9 +179,8 @@ Do not use `-s ours` for updates between branches: it discards incoming fixes.
 Review dependency constraints, lockfiles, package versions, CI, and documentation
 during forward merges.
 
-The published documentation follows the latest `main` branch and its current
-release line. Keep shared feature documentation synchronized through ordinary
-forward merges into `cake6`, adapting examples and setup for CakePHP 6 there.
+Document the latest features directly. Keep shared guides in sync through forward
+merges into `cake6`, adapting examples and setup for CakePHP 6 there.
 The `cake6` documentation is built and checked on pushes and pull requests, but
 is not published until its release. Only `main` deploys to GitHub Pages.
 Release tags and npm publication are separate from branch preparation.

@@ -12,27 +12,15 @@ existing instance](#application-owned-alpine) after step 3.
 
 ## 1. Install the package {#install-in-your-application}
 
-For the [Quickstart](/getting-started), run this command in your application
-directory. It installs `dev-main`, the development branch with inline `render()` support.
+Run this command from your CakePHP application’s root directory.
 
 ```sh
-composer require josbeir/cakephp-interact:dev-main --with-all-dependencies
+composer require josbeir/cakephp-interact
 ```
 
-::: details Using a tagged release or CakePHP 6?
+::: details Using the CakePHP 6.x development version?
 
-Choose **one** of these commands instead of `dev-main`.
-
-For a [tagged 0.2.x release](https://packagist.org/packages/josbeir/cakephp-interact)
-on CakePHP 5, use the command below. The API is experimental. If your package
-doesn’t include `ServerHelper`, use a [separate template](/guide/islands#template-convention)
-for the counter.
-
-```sh
-composer require josbeir/cakephp-interact:^0.2 --with-all-dependencies
-```
-
-For CakePHP 6 development with PHP 8.5, use the `cake6` branch.
+If your app already runs CakePHP 6.x, use this command instead.
 
 ```sh
 composer require josbeir/cakephp-interact:dev-cake6 --with-all-dependencies
@@ -149,27 +137,4 @@ The bundled script handles version tracking automatically.
 
 <span id="prepare-the-plugin-checkout"></span>
 
-::: details Developing Interact from a local checkout
-
-For plugin development, you can use a local checkout instead of the Packagist
-package. Install Node 24.11+ or Node 26+, clone the plugin next to your application,
-then build its assets:
-
-```sh
-git clone https://github.com/josbeir/cakephp-interact.git
-cd cakephp-interact
-npm ci
-npm run build
-```
-
-From your application's root directory, configure the sibling checkout as a path
-repository before running the Composer installation commands above:
-
-```sh
-composer config repositories.interact path ../cakephp-interact
-```
-
-Build assets in that checkout. For application-owned Alpine, use
-`npm install ../cakephp-interact @alpinejs/csp` instead of the vendor path.
-
-:::
+Working on Interact itself? See the [contributing guide](/contributing).
