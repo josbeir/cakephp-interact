@@ -8,13 +8,21 @@
     "node": "^24.11.0 || >=26.0.0"
   },
   "files": [
-    "build/js",
+    "dist/index.js",
+    "dist/index.d.ts",
+    "dist/shared.d.ts",
+    "dist/component.js",
+    "dist/component.d.ts",
     "docs/public/branding/interact-mark.svg"
   ],
   "exports": {
     ".": {
-      "types": "./build/js/index.d.ts",
-      "import": "./build/js/index.js"
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./component": {
+      "types": "./dist/component.d.ts",
+      "import": "./dist/component.js"
     }
   },
   "peerDependencies": {

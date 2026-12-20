@@ -103,11 +103,31 @@ Interact registers the update route automatically. If you limit middleware
 to specific routes, include island updates in your [CSRF and access
 checks](/security#application-middleware-remains-authoritative).
 
+## Optional npm package {#typescript-components}
+
+Install the npm package if you want TypeScript completions for `this.$server`
+or your app starts Alpine. Composer includes the compiled JavaScript and
+type declarations. Run this once from your application root after
+`composer install`.
+
+```sh
+npm install ./vendor/josbeir/cakephp-interact/dist
+```
+
+In CI, run `composer install` before `npm ci` so npm can find the local
+package. When you update Interact, rebuild your application’s assets.
+
+If Interact starts Alpine, keep the bundled script enabled and import
+the helper from `@josbeir/cakephp-interact/component`. This entry loads
+no browser runtime. Try the [typed counter](/guide/alpine#typescript-components)
+to see the helper in use.
+
 ## Already using Alpine? {#application-owned-alpine}
 
-Only follow these steps if your app already starts Alpine. Use Alpine 3.17.4
-or later in the 3.x series for asynchronous submit handlers. You’ll need
-Node 24.11+ or Node 26+ and your application’s JavaScript build.
+If your application already calls `Alpine.start()`, use the
+[same npm package](#typescript-components) to register Interact on that
+instance. Use Alpine 3.17.4 or later in the 3.x series for asynchronous
+submit handlers.
 
 Keep `<?= $this->fetch('script') ?>` in the layout for page metadata.
 Disable the bundled script in `config/app.php` so Alpine only starts once.
@@ -119,19 +139,10 @@ Disable the bundled script in `config/app.php` so Alpine only starts once.
 ```
 
 You can also set [`autoScript: false`](/configuration#existing-helper-options)
-on the helper. From the application root, build and install the module.
+on the helper. Keep your existing Alpine import and register Interact before
+`Alpine.start()`. This example uses the CSP build (`npm install @alpinejs/csp`).
 
-```sh
-cd vendor/josbeir/cakephp-interact
-npm ci
-npm run build
-cd ../../..
-npm install ./vendor/josbeir/cakephp-interact @alpinejs/csp
-```
-
-Register Interact before your existing `Alpine.start()` call.
-
-```ts
+```js
 import Alpine from '@alpinejs/csp';
 import interact from '@josbeir/cakephp-interact';
 
@@ -142,7 +153,6 @@ Alpine.start();
 Load this entry with your bundler. If you use standard `alpinejs`, check its
 [Content Security Policy requirements](/guide/alpine#csp-build). For timing
 overrides, see [`createInteract()`](/configuration#javascript-configuration).
-Rebuild the module and refresh the local dependency after Composer updates.
 
 <span id="enhanced-navigation-setup"></span>
 

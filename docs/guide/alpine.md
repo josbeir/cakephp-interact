@@ -139,6 +139,62 @@ Keep automatic script loading enabled for this setup. Adding application
 JavaScript does not require rebuilding Interact or importing another Alpine
 instance. The [Quickstart counter](/getting-started) provides `increment()`.
 
+## TypeScript components
+
+If you write your Alpine components in TypeScript, wrap the object returned by
+your factory in `defineIslandComponent()`. Your editor can then suggest
+[`$server` methods](/reference/server) alongside Alpine’s `$refs`, `$dispatch`
+and your own properties.
+
+[Install the npm package](/installation#typescript-components) once.
+If Interact starts Alpine for you, keep automatic script loading enabled
+and import the helper from `@josbeir/cakephp-interact/component`.
+Replace the JavaScript registration above with this one and load your
+compiled entry before the Interact script.
+
+```ts
+// resources/ts/app.ts
+import { defineIslandComponent } from '@josbeir/cakephp-interact/component';
+
+declare const Alpine: import('alpinejs').Alpine;
+
+document.addEventListener('alpine:init', () => {
+  Alpine.data('counterTools', () =>
+    defineIslandComponent({
+      increment() {
+        return this.$server.call('increment');
+      },
+    }),
+  );
+});
+```
+
+Try typing `this.$server.` inside `increment()`. TypeScript knows the full
+`IslandBridge` API and infers `Promise<RequestResult>` for the call. PHP still
+checks the action name and arguments. Use method syntax so Alpine can supply
+`this` when the method runs.
+
+The helper returns your object unchanged. Only use it inside an island,
+where Interact provides `$server`.
+
+If [your app starts Alpine](/installation#application-owned-alpine), import
+the helper alongside the plugin from the same package. Register your data
+before your existing `Alpine.start()` call.
+
+```ts
+import interact, { defineIslandComponent } from '@josbeir/cakephp-interact';
+```
+
+Already have your own component helper? Import the types you need to
+describe `$server` without changing how Alpine starts.
+
+```ts
+import type {
+  IslandBridge,
+  RequestResult,
+} from '@josbeir/cakephp-interact/component';
+```
+
 <span id="react-to-changing-server-data"></span>
 
 ## Watching state and cleaning up
