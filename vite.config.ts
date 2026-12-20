@@ -55,8 +55,12 @@ export default defineConfig({
     },
     {
       name: 'npm',
-      entry: { index: 'resources/ts/index.ts' },
-      outDir: 'build/js',
+      entry: {
+        index: 'resources/ts/index.ts',
+        component: 'resources/ts/component.ts',
+      },
+      outDir: 'dist',
+      outputOptions: { chunkFileNames: 'shared.js' },
       format: 'esm',
       platform: 'browser',
       target: 'es2022',
@@ -67,39 +71,37 @@ export default defineConfig({
         neverBundle: ['alpinejs', '@alpinejs/morph', 'eventsource-parser'],
         onlyImport: ['alpinejs', '@alpinejs/morph', 'eventsource-parser'],
       },
-    },
-    {
-      // Composer consumers need the helper without the runtime or its imports.
-      name: 'component',
-      entry: { component: 'resources/ts/component.ts' },
-      outDir: 'dist',
-      format: 'esm',
-      platform: 'browser',
-      target: 'es2022',
-      dts: { generator: 'tsgo' },
-      tsconfig: 'tsconfig.build.json',
       hooks: {
         'build:done': async () => {
-          const { name, version, type, license, dependencies } = manifest;
-          const component = {
+          const {
+            name,
+            version,
+            type,
+            license,
+            dependencies,
+            peerDependencies,
+          } = manifest;
+          const packageData = {
             name,
             version,
             private: true,
             type,
             license,
-            exports: {
-              './component': {
-                types: './component.d.ts',
-                import: './component.js',
-              },
-            },
-            dependencies: {
-              '@types/alpinejs': dependencies['@types/alpinejs'],
-            },
+            exports: Object.fromEntries(
+              Object.entries(manifest.exports).map(([key, entry]) => [
+                key,
+                {
+                  types: entry.types.replace('./dist/', './'),
+                  import: entry.import.replace('./dist/', './'),
+                },
+              ]),
+            ),
+            dependencies,
+            peerDependencies,
           };
           await writeFile(
             'dist/package.json',
-            JSON.stringify(component, null, 2) + '\n',
+            JSON.stringify(packageData, null, 2) + '\n',
           );
         },
       },

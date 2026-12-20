@@ -146,14 +146,9 @@ your factory in `defineIslandComponent()`. Your editor can then suggest
 [`$server` methods](/reference/server) alongside Alpine’s `$refs`, `$dispatch`
 and your own properties.
 
-If Interact starts Alpine for you, [install the component package](/installation#typescript-components)
-from your application root after `composer install`.
-
-```sh
-npm install ./vendor/josbeir/cakephp-interact/dist
-```
-
-Keep automatic script loading enabled. The helper loads no browser runtime.
+[Install the npm package](/installation#typescript-components) once.
+If Interact starts Alpine for you, keep automatic script loading enabled
+and import the helper from `@josbeir/cakephp-interact/component`.
 Replace the JavaScript registration above with this one and load your
 compiled entry before the Interact script.
 
@@ -182,9 +177,9 @@ checks the action name and arguments. Use method syntax so Alpine can supply
 The helper returns your object unchanged. Only use it inside an island,
 where Interact provides `$server`.
 
-If [your app starts Alpine](/installation#application-owned-alpine), the
-full package already includes the helper. Import it alongside the plugin
-and register your data before your existing `Alpine.start()` call.
+If [your app starts Alpine](/installation#application-owned-alpine), import
+the helper alongside the plugin from the same package. Register your data
+before your existing `Alpine.start()` call.
 
 ```ts
 import interact, { defineIslandComponent } from '@josbeir/cakephp-interact';

@@ -83,14 +83,18 @@ jobs:
       - run: npm run build
       - name: Verify committed Composer assets
         run: |
-          assets=(webroot/js/runtime.js webroot/js/THIRD-PARTY-LICENSES.txt dist/package.json dist/component.js dist/component.d.ts)
+          assets=(
+            webroot/js/runtime.js webroot/js/THIRD-PARTY-LICENSES.txt
+            dist/package.json dist/index.js dist/component.js
+            dist/index.d.ts dist/component.d.ts dist/shared.d.ts
+          )
           git ls-files --error-unmatch "${assets[@]}"
           git diff --exit-code HEAD -- "${assets[@]}"
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:browser
       - run: npm run docs:build
       - run: npm run package:composer
-      - name: Verify the Composer component package in a fresh app
+      - name: Verify both npm entry points from the Composer archive
         run: |
           app=$(mktemp -d)
           plugin=vendor/josbeir/cakephp-interact
@@ -101,7 +105,20 @@ jobs:
           echo '{"private":true}' > package.json
           npm install "./$plugin/dist"
           npm ci
-          node --input-type=module -e "import { defineIslandComponent } from '@josbeir/cakephp-interact/component'; defineIslandComponent({})"
+          cat > check.mts <<'TS'
+          import interact, { defineIslandComponent, type RequestResult } from '@josbeir/cakephp-interact';
+          import { defineIslandComponent as component } from '@josbeir/cakephp-interact/component';
+          if (typeof interact !== 'function' || component !== defineIslandComponent) {
+            throw new Error('Unexpected Interact exports');
+          }
+          component({
+            increment(): Promise<RequestResult> {
+              return this.$server.call('increment');
+            },
+          });
+          TS
+          "$GITHUB_WORKSPACE/node_modules/.bin/tsc" --ignoreConfig --strict --noEmit --module nodenext --target es2022 check.mts
+          node check.mts
       - run: npm pack --dry-run
       - uses: actions/upload-artifact@v4
         if: always()

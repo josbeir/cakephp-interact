@@ -8,4 +8,5 @@
 function defineIslandComponent(data) {
 	return data;
 }
+
 export { defineIslandComponent };

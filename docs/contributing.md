@@ -213,22 +213,18 @@ environment; pull requests build without deployment permissions. Manual workflow
 runs can publish `main`. Pages settings must use **GitHub Actions** as the source.
 
 Run `npm run build` and commit the standalone `webroot/js/runtime.js`,
-`webroot/js/THIRD-PARTY-LICENSES.txt` and the component package in `dist/`.
-The build generates `dist/package.json` from the root package name, version
-and Alpine types dependency. The Quality workflow rebuilds these assets,
-checks them against the committed versions and tests the component package
-in a fresh app.
+`webroot/js/THIRD-PARTY-LICENSES.txt` and the compiled npm package in
+`dist/`. The build generates `dist/package.json` from the root package’s
+metadata, exports and runtime dependencies. Packagist’s source archives
+include these committed assets, so rebuild them before tagging a release.
 
-Packagist's default GitHub source archives include these committed assets.
-Build and commit the assets before tagging a release.
-
-`package:composer` creates a reproducible archive under
-`build/releases/` with PHP source, docs, the component package, the standalone
-bundle and third-party licenses. Packagist still uses the default source
-archive when you attach this file to a GitHub release. The Quality workflow
-validates packages without publishing them. The npm module under `build/js/`
-remains generated and untracked for the optional application-owned Alpine
-integration.
+`npm run package:composer` creates a reproducible archive under
+`build/releases/` with PHP source, docs, the npm package, the standalone
+bundle and third-party licenses. The Quality workflow checks the committed
+assets, installs the npm package from this archive in a fresh app and tests
+both entry points and their declarations. It doesn’t publish packages.
+Attaching the archive to a GitHub release leaves Packagist’s default source
+archive in place.
 
 Quality checks run on pull requests and pushes to `main`. Feature-branch pushes
 are checked through their pull request, avoiding duplicate PHP and browser jobs.

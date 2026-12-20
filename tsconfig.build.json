@@ -3,7 +3,7 @@
   "compilerOptions": {
     "declaration": true,
     "emitDeclarationOnly": true,
-    "outDir": "build/js",
+    "outDir": "dist",
     "rootDir": "resources/ts"
   },
   "include": ["resources/ts"]
