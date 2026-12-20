@@ -7,86 +7,111 @@ description: Declare props, writable state, supported value types, and PHP-only 
 
 # Properties
 
-Island properties hold values used by PHP and exposed to the browser. Declare
-mount parameters with `#[Prop]` and interactive values with `#[State]`.
+Where should a value live? Start with who can change it.
 
-Import both attributes from `Interact\Attribute`.
+| Value                                 | Use                                                          |
+| ------------------------------------- | ------------------------------------------------------------ |
+| A count changed by a PHP action       | `#[State]`                                                   |
+| A title the user can edit             | `#[State(writable: true)]`                                   |
+| A starting count supplied by the page | `#[Prop]`                                                    |
+| A calculated value for the template   | `viewData()`                                                 |
+| An open menu                          | [Alpine’s `x-data`](/guide/alpine#local-state-and-php-state) |
 
-Keep browser-only values, such as the selected tab or an open menu, in Alpine's
-`x-data`. They need no PHP declaration or request. See
-[local state and PHP state](/guide/alpine#local-state-and-php-state) for choosing
-where a value belongs and how Alpine reads PHP state.
+Import `State` and `Prop` from `Interact\Attribute`. The browser can read
+both kinds of property, so keep secrets out of them.
 
-<span id="bind-a-text-input"></span>
-<span id="choose-when-to-send-edits"></span>
-
-## #[State] {#state}
+## State {#state}
 
 ```php
 #[State]
 public int $count = 0;
 ```
 
-PHP can change this value during an action. The template receives `$count`, and
-JavaScript can read `$server.state.count`.
+An action can change the count, and Interact remembers it between requests.
+Read it as `$this->count` in the island, `$count` in a template or
+`$server.state.count` in Alpine.
+
+<span id="bind-a-text-input"></span>
+<span id="choose-when-to-send-edits"></span>
 
 ### Writable state
+
+Allow the browser to edit a title by making the property writable.
 
 ```php
 #[State(writable: true)]
 public string $title = '';
 ```
 
-`writable: true` allows browser updates. Use
-[`x-interact:model`](/directives/model) to bind a control to the property.
-Synchronization updates the island; your application decides when to save.
+::: code-group
 
-Add `modelable: true` to writable state when a child island exposes that value as
-a reusable input. See [modelable child inputs](/guide/nesting#modelable-child-inputs)
-for single and multiple parent bindings.
+```html [HTML]
+<label for="title">Title</label>
+<input id="title" name="title" type="text" x-interact:model="title" />
+```
 
-Use `url: true` or a query-name alias to make writable state reloadable through
-the query string. See [URL state](/guide/url-state) for types, defaults, and history.
+```php [FormHelper]
+<?= $this->Form->control('title', [
+    'label' => 'Title',
+    'value' => $title,
+    'x-interact:model' => 'title',
+]) ?>
+```
+
+:::
+
+Type a title and the browser holds your edit until the next action or sync.
+Use [`x-interact:model.live`](/directives/model#update-timing) to send it
+sooner. Saving the title still requires an explicit save in PHP.
 
 <span id="pass-a-controller-value-explicitly"></span>
 
-## #[Prop] {#prop}
+## Props {#prop}
+
+Props are values supplied by the page. A prop stays available on later
+requests, but a model binding can’t edit it. For example, an editor can
+receive the ID of the article it should load.
 
 ```php
 #[Prop]
 public int $articleId;
 ```
 
-Supply required props when mounting:
-
-```php
-<?= $this->Interact->render('Article/Editor', props: ['articleId' => 7]) ?>
-```
-
-Props initialize the island and remain available on subsequent requests. They
-cannot be changed through model bindings. Props are browser-visible; use current
-application authorization to control access to the referenced record.
-
-`#[Prop(reactive: true)]` opts into updates from accepted parent renders while
-preserving child identity and unrelated state. Ordinary props remain mount-only.
-See [reactive props](/guide/nesting#reactive-props).
+[Check access to the article](/guide/authorization#protect-a-resource) on
+every request, even though the ID came from your own page.
 
 ### Initial editable values
 
-Copy an initial prop to writable state in `mount()`. For an island that declares
-`initialTitle` as a prop and `title` as writable state:
+Copy the prop into state in `mount()`. This runs once. The
+[counter with a starting value](/guide/islands#passing-initial-values)
+shows why that matters. Copying the initial value on every request would
+reset the count before every click.
+
+<span id="compute-data-for-a-render"></span>
+
+## viewData()
+
+Use `viewData()` to calculate a value whenever PHP renders the island. For
+example, give the template a character count for the current `$title`.
 
 ```php
 /**
- * Initialize the editable title on the first render.
+ * Count the characters in the current draft.
+ *
+ * @return array{characters: int}
  */
-public function mount(): void
+public function viewData(): array
 {
-    $this->title = $this->initialTitle;
+    return ['characters' => mb_strlen($this->title)];
 }
 ```
 
-`mount()` runs once. See [Lifecycle](/guide/lifecycle).
+The template receives `$characters`. An inline renderer can read it with
+`$view->get('characters')`. It stays out of `$server.state`. Choose names
+distinct from props, state and `errors`.
+
+Return entities and query results here too. Keep queries in Table finders and
+call them from the island. See [FormHelper entity errors](/guide/forms#formhelper-entity-errors).
 
 ## Supported types
 
@@ -125,6 +150,7 @@ public array $form = ['address' => ['city' => '']];
 Bind nested values using dotted paths such as `form.address.city`. See
 [nested input bindings](/directives/model#nested-values).
 
+::: details What happens if I keep typing while PHP is working?
 When a response arrives, newer local edits to named fields survive alongside
 independent server changes in the same array draft. Conflicts on the same field
 retain the newer local value, including explicit map-key removals.
@@ -133,30 +159,10 @@ Lists retain newer local edits as a whole when both sides change their existing
 items or structure. Server-only appends are retained when the preceding items
 still match the sent baseline and the local list length is unchanged. Interact
 does not infer row identities after removals or reordering.
+:::
 
-<span id="compute-data-for-a-render"></span>
+### Other bindings
 
-## viewData()
-
-`viewData()` supplies PHP template variables without exposing them as browser
-state. Use it for entities, query results, choices, and computed values.
-
-```php
-/**
- * Supply a derived value for this render.
- *
- * @return array{characters: int}
- */
-public function viewData(): array
-{
-    return ['characters' => mb_strlen($this->title)];
-}
-```
-
-The template receives `$characters`; `$server.state.characters` is not created.
-The method runs on initial and subsequent renders. Keep database queries in
-Table finders and execute them from the island.
-
-Returned names must not duplicate props, state, or the reserved `errors` name.
-The [article form example](/demo#forms) passes an entity to FormHelper
-through `viewData()`.
+Use [reactive props](/guide/nesting#reactive-props) to pass changes down to
+a child, [modelable state](/guide/nesting#modelable-child-inputs) to accept a
+child’s edits or [URL state](/guide/url-state) to keep a filter across reloads.

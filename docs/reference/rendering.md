@@ -7,40 +7,21 @@ description: Understand TemplateView and IslandView, configure application helpe
 
 # Rendering and helpers
 
-`TemplateView` renders island templates, elements and inline HTML. `IslandView` adds the
-initial mount and layout for page islands. Applications can extend their helper
-configuration and replace rendering services.
+Island templates use a separate view. If a helper works in `AppView` but is
+missing inside an island, [load it on the island view](#configure-a-custom-island-view).
 
 ## TemplateView
 
-`Interact\View\TemplateView` renders the compiled view selection.
-Metadata compilation selects `render()` or infers omitted targets from the island class and retains its owning
-plugin. See [template conventions and plugin overrides](/guide/conventions).
-It supplies exactly the island's props, state, errors, and `viewData()`, restoring
-the previous view scope and plugin context afterwards, including when rendering
-throws. Both initial mounts and updates use this same variable contract.
-
-Explicit unqualified targets are relative to the island's owning application or
-plugin. Qualified references select another loaded plugin. CakePHP owns template
-lookup and application/theme overrides; the hosting route's plugin and prefix do
-not select the island's view.
-
-`Definition::declaration` contains the compiled island name, view target, and root
-tag. `Definition::plugin` identifies the class's owner. `TemplateView::island()` requires a resolved target; use the
-compiled declaration when calling it directly. Manual `Registry::register()`
-calls identify plugin ownership from loaded plugins' source directories.
+`Interact\View\TemplateView` renders templates, elements and inline HTML.
+On both mount and update it supplies the island’s props, state, errors and
+`viewData()`. Variables and helpers from the hosting page stay outside this
+scope. Even if rendering throws, Interact restores the previous variables
+and plugin context.
 
 Its default FormHelper keeps native HTML validation constraints and disables
 `autoSetCustomValidity`, which would generate inline JavaScript handlers blocked
 by a strict CSP. An application view subclass can explicitly configure the helper
 in `initialize()` after calling the parent.
-
-An embedded island can live inside an ordinary CakePHP `AppView`. The rendering
-factory creates a separate `TemplateView` for its content. Configuration on the
-hosting `AppView`, including additional helpers, is not automatically copied.
-
-This isolation prevents an island from accidentally relying on controller-only
-variables that would disappear on the next update.
 
 ### Inline view data
 
@@ -80,14 +61,8 @@ page controller or render its layout. Select this view only for
 
 ## Configure a custom island view
 
-`Factory::createView()` selects the view used to render island content. Creating
-`App\View\IslandTemplateView` alone does not select it: configure its class name
-explicitly.
-
-Create an application subclass of `TemplateView`, then select it with
-[`Interact.view.className`](/configuration#island-view-class). Both initial
-content and later updates use that class; no factory subclass is required for
-ordinary view customization.
+Extend `TemplateView` and set [`Interact.view.className`](/configuration#island-view-class)
+so `Factory::createView()` uses your subclass on every render.
 
 The example assumes an application helper named `App\View\Helper\PresentationHelper`
 already exists. Replace it with the helpers your application needs.
@@ -177,6 +152,18 @@ constructor arguments when using the inherited constructor and application setti
 A custom factory that overrides view selection owns that choice.
 
 ## Dependency boundaries
+
+See [Conventions](/guide/conventions) for template paths and plugin overrides.
+
+Explicit unqualified targets are relative to the island's owning application or
+plugin. Qualified references select another loaded plugin. CakePHP owns template
+lookup and application/theme overrides; the hosting route's plugin and prefix do
+not select the island's view.
+
+`Definition::declaration` contains the compiled island name, view target, and root
+tag. `Definition::plugin` identifies the class's owner. `TemplateView::island()` requires a resolved target; use the
+compiled declaration when calling it directly. Manual `Registry::register()`
+calls identify plugin ownership from loaded plugins' source directories.
 
 | Contract                      | Responsibility                                                       |
 | ----------------------------- | -------------------------------------------------------------------- |

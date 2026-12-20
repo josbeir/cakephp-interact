@@ -18,5 +18,6 @@ search: false
 <span id="find-the-cooperating-files"></span>
 <span id="reset-or-troubleshoot"></span>
 
-See the [demo and source](/demo) and the
-[feature documentation](/why).
+# Demo {#demo-examples}
+
+[Run the demo](/demo#run-the-demo) or [browse examples and source code](/demo#try-the-interactions).

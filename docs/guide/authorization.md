@@ -5,18 +5,17 @@ description: Access the native CakePHP authentication service and authorization 
 
 # Authentication and authorization {#authorization}
 
-`AuthenticationTrait` exposes the application's native CakePHP authentication
-service as `$this->Authentication`. `AuthorizationTrait` provides policy checks
-and scopes through `$this->Authorization`. Each trait is optional and independent.
+Use `authorize()` to decide whether someone can access an island. Interact
+runs it on the first mount and on every update. If an article changes owners
+while someone is editing it, the next request must check the new owner.
+
+With CakePHP Authorization, put the policy check in the island.
 
 ```php
-$identity = $this->Authentication->getIdentity();
-$userId = $identity?->getIdentifier();
 $this->Authorization->authorize($article, 'update');
 ```
 
-The `authorize(IslandContext $context)` hook controls island access on initial
-mounts and subsequent requests. Reading an identity does not authorize a resource.
+Reading the [signed-in identity](#authentication-service) alone grants no access.
 
 ## Prerequisites
 
@@ -38,8 +37,8 @@ These integrations support Authentication 3.x and Authorization 3.x on CakePHP
 ## Enable island helpers {#enable-policy-helpers}
 
 Add the traits you need to a shared application island base class. This example
-enables both integrations; omit the import and trait for any integration you do
-not use:
+uses `AuthenticationTrait` for the current identity and `AuthorizationTrait`
+for policies and scopes. You can use either one on its own.
 
 ```php
 <?php
@@ -65,48 +64,6 @@ abstract class AppIsland extends Island
 Individual islands can also use either trait directly. No constructor changes or
 `initialize()` override are needed. Both properties are get-only and request-local;
 neither is a prop or transported state.
-
-## Authentication service
-
-`$this->Authentication` returns the exact `AuthenticationServiceInterface` instance
-provided by the current request's `authentication` attribute. Interact does not
-wrap the service, cache it, construct authenticators, or repeat authentication.
-Replacing the island's request changes the service returned on the next access.
-
-```php
-$identity = $this->Authentication->getIdentity();
-$userId = $identity?->getIdentifier();
-$result = $this->Authentication->getResult();
-$authenticated = $result?->isValid() ?? false;
-```
-
-`getIdentity()` returns an `Authentication\IdentityInterface` or `null` for a
-guest. `getResult()` returns the native authentication result or `null` when no
-result is available. The trait does not require an identity or automatically
-reject guests; application middleware and the island's `authorize()` hook own
-access requirements.
-
-These are native service methods, not `AuthenticationComponent` methods.
-Use `$identity?->getIdentifier()` for the user ID. Refer to CakePHP's
-[authentication service interface](https://api.cakephp.org/authentication/3.x/interface-Authentication.AuthenticationServiceInterface.html)
-for its full contract.
-
-### Service and request identities
-
-`$this->Authentication->getIdentity()` reads the authentication service's identity.
-`$this->getRequest()->getAttribute('identity')` reads the request identity, which
-Authorization middleware can decorate with policy methods. The two need not be
-the same object. `$this->Authorization` uses the request identity for policy checks.
-Use the application's configured identity attribute name when reading it directly.
-
-### Authentication changes
-
-The trait adds service access, not login, logout, or impersonation helpers.
-Native persistence operations such as `persistIdentity()` and `clearIdentity()`
-return replacement request and response objects. Interact does not apply those
-objects automatically, propagate their cookies, or coordinate session changes
-across mounted islands. Keep login/logout workflows in normal application
-controllers; reading authentication data in an island needs no response changes.
 
 ## Protect a resource
 
@@ -166,7 +123,7 @@ use App\Model\Entity\Article;
 use Authorization\IdentityInterface;
 
 /**
- * Allows the current owner to edit an article, including after permission changes.
+ * Checks that the current user still owns the article.
  * File: src/Policy/ArticlePolicy.php
  */
 class ArticlePolicy
@@ -178,11 +135,14 @@ class ArticlePolicy
 }
 ```
 
-```php [Element]
+```php [Template]
 <?php
 /** File: templates/island/article_editor.php */
 ?>
-<?= $this->Form->control('title', ['x-interact:model' => 'title']) ?>
+<?= $this->Form->control('title', [
+    'value' => $title,
+    'x-interact:model' => 'title',
+]) ?>
 ```
 
 ```php [Mount]
@@ -194,10 +154,9 @@ class ArticlePolicy
 
 :::
 
-The entity stays in a protected PHP property. It is never serialized into a
-snapshot. `mount()` initializes the draft only once; later requests preserve edits
-while `authorize()` loads the current resource and rechecks the policy. Draft
-synchronization does not save the article.
+The protected entity stays on the server. `mount()` initializes the draft once.
+On later requests, `authorize()` checks the current owner without overwriting
+the draft. To save the title, see [Forms and validation](/guide/forms).
 
 ## Check an action's resource
 
@@ -221,6 +180,48 @@ This assumes an application `canView()` policy in addition to the preceding
 example's `canUpdate()`. For streaming actions, perform the island's access check
 in `authorize()` before response emission; additional action-resource checks can
 still run inside the action.
+
+## Authentication service
+
+`$this->Authentication` returns the exact `AuthenticationServiceInterface` instance
+provided by the current request's `authentication` attribute. Interact does not
+wrap the service, cache it, construct authenticators, or repeat authentication.
+Replacing the island's request changes the service returned on the next access.
+
+```php
+$identity = $this->Authentication->getIdentity();
+$userId = $identity?->getIdentifier();
+$result = $this->Authentication->getResult();
+$authenticated = $result?->isValid() ?? false;
+```
+
+`getIdentity()` returns an `Authentication\IdentityInterface` or `null` for a
+guest. `getResult()` returns the native authentication result or `null` when no
+result is available. The trait does not require an identity or automatically
+reject guests; application middleware and the island's `authorize()` hook own
+access requirements.
+
+These are native service methods, not `AuthenticationComponent` methods.
+Use `$identity?->getIdentifier()` for the user ID. Refer to CakePHP's
+[authentication service interface](https://api.cakephp.org/authentication/3.x/interface-Authentication.AuthenticationServiceInterface.html)
+for its full contract.
+
+### Service and request identities
+
+`$this->Authentication->getIdentity()` reads the authentication service's identity.
+`$this->getRequest()->getAttribute('identity')` reads the request identity, which
+Authorization middleware can decorate with policy methods. The two need not be
+the same object. `$this->Authorization` uses the request identity for policy checks.
+Use the application's configured identity attribute name when reading it directly.
+
+### Authentication changes
+
+The trait adds service access, not login, logout, or impersonation helpers.
+Native persistence operations such as `persistIdentity()` and `clearIdentity()`
+return replacement request and response objects. Interact does not apply those
+objects automatically, propagate their cookies, or coordinate session changes
+across mounted islands. Keep login/logout workflows in normal application
+controllers; reading authentication data in an island needs no response changes.
 
 ## Policy helpers
 

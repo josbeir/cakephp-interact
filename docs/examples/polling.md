@@ -1,6 +1,6 @@
 ---
 title: 'Job polling'
-description: Find this example in the demo and feature documentation.
+description: Stop polling when PHP reports completion.
 search: false
 ---
 
@@ -8,5 +8,7 @@ search: false
 <span id="files"></span>
 <span id="behavior"></span>
 
-See the [demo and source](/demo#polling) and the
-[feature documentation](/why).
+# Job polling {#example}
+
+- [Watch a job finish in the demo](/demo#polling)
+- [Stop polling when PHP reports completion](/directives/poll#conditions-and-php-completion)

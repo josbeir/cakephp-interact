@@ -7,21 +7,17 @@ description: Configure the optional Mercure adapter or connect an application-ow
 
 # Realtime providers
 
-A provider adapter connects Interact to an external delivery service. Choose an
-adapter once; application islands use the same subscriptions, publisher methods,
-and template directives with every provider.
+A provider delivers [realtime messages](/guide/realtime) to open browser tabs.
+Configure it once in the application. Your islands use the same subscriptions
+and publisher methods with either setup.
 
 ## Choose an adapter
 
-| Adapter                                 | Setup                                                                                                                   |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Included Mercure integration            | Install the optional CakePHP package and configure a Mercure hub. See [Mercure](#mercure).                              |
-| Application-owned WebSocket integration | Connect your gateway through PHP provider contracts and a browser transport. See [Custom providers](#custom-providers). |
+- **Mercure** — [install the CakePHP integration](#mercure) and connect to a hub.
+- **Your own service** — [register a provider and a browser transport](#custom-providers).
+  The [WebSocket example](#websocket-example) shows both sides.
 
-Mercure is optional. The custom adapter contracts can connect other realtime
-services too; Interact does not require their messages to arrive over SSE.
-[Action streaming](/guide/streaming) uses the action's own HTTP response and needs
-no realtime provider.
+[Streaming a single action](/guide/streaming) works without a provider.
 
 ## Mercure
 
@@ -31,8 +27,10 @@ Install the optional CakePHP 5 integration and run a Mercure 1.x hub:
 composer require josbeir/cakephp-mercure:^0.3.1
 ```
 
-Supply the provider configuration before loading Interact in application bootstrap.
-This example configures Mercure explicitly instead of loading its default config file:
+This example uses [manual registration](/installation#load-the-plugin) in
+`src/Application.php` so you can configure Mercure before loading Interact.
+If you used the CLI, move the Interact registration out of `config/plugins.php`
+when you add it here.
 
 ```php
 use Cake\Core\Configure;

@@ -5,7 +5,9 @@ description: Track versioned head assets and explicitly retain shared styles dur
 
 # x-interact:asset
 
-`x-interact:asset` controls external asset compatibility and shared style retention during [enhanced navigation](/directives/navigate). Put it directly on elements in `<head>`; no island or `x-data` is required.
+Use `x-interact:asset` in `<head>` to reload a page when its scripts change
+or keep a shared stylesheet during [navigation](/directives/navigate).
+It works outside islands without `x-data`.
 
 ```html
 <script src="/js/app.a1b2.js" x-interact:asset="reload"></script>

@@ -10,74 +10,25 @@ description: Look up island state, actions, synchronization, activity, errors, a
 `$server` gives Alpine expressions and JavaScript access to an island's state
 and actions. It resolves to the nearest containing island.
 
-Use it inside native Alpine directives: `@click="$server.call('save')"` sends
-an action, while `x-show="$server.loading('save')"` only observes request
-feedback. Alpine owns the event handling and presentation. For local state,
-bindings, and transitions, see [Alpine and Interact](/guide/alpine).
+Use `@click="$server.call('save')"` to run a PHP action.
+[`ServerHelper`](#php-expression-helper) can generate the same expression in PHP.
 
-| Member                                     | Description                                           |
-| ------------------------------------------ | ----------------------------------------------------- |
-| [`state`](#state)                          | Props and state, including local edits                |
-| [`call(action, ...args)`](#call)           | Call a declared PHP action                            |
-| [`sync()`](#sync)                          | Send edits and render without an action               |
-| [`pending(target?, ...args)`](#pending)    | Match queued or executing requests                    |
-| [`loading(target?, ...args)`](#loading)    | Match requests after a visual delay                   |
-| [`busy`](#busy)                            | Whether a request is executing                        |
-| [`dirty`](#dirty)                          | Whether edits or file selections need synchronization |
-| [`errors`](#errors)                        | Field validation messages                             |
-| [`error`](#error)                          | Current request failure or `null`                     |
-| [`paused`](#paused)                        | Whether automatic updates are paused after a failure  |
-| [`exportDraft()`](#exportdraft)            | Export writable values as JSON                        |
-| [`receiveStream(message)`](#receivestream) | Display a normalized message from a custom adapter    |
-| [`uploads`](#uploads)                      | Per-field file progress and controls                  |
-
-## PHP expression helper
-
-Use `$this->Server` in island templates and elements to generate Alpine expressions.
-[Inline rendering](/guide/islands#inline-rendering) receives the same
-`Interact\View\Helper\ServerHelper` as its first argument. The helper builds a
-string. The browser evaluates it when Alpine runs the directive.
-
-These examples assume an integer `$id` and a declared `remove(int $id)` action.
-
-::: code-group
-
-```php [HTML]
-<button
-    type="button"
-    @click="<?= $this->Server->call('remove', $id) ?>"
-    :disabled="<?= $this->Server->pending('remove', $id) ?>"
->Remove</button>
-```
-
-```php [FormHelper]
-<?php $expressions = $this->Server->raw(); ?>
-<?= $this->Form->button('Remove', [
-    'type' => 'button',
-    '@click' => $expressions->call('remove', $id),
-    ':disabled' => $expressions->pending('remove', $id),
-]) ?>
-```
-
-:::
-
-The default output is escaped for a quoted HTML attribute. `raw()` returns a
-copy for helpers that escape attribute values themselves. Keep using `h()` for
-ordinary text. Pass PHP values directly to `call()` as positional arguments.
-Strings are literal data, including strings such as `'$event.target.value'`.
-Write dynamic browser expressions directly in Alpine.
-
-- `call('remove', $id)` and `sync()` generate the corresponding bridge calls.
-  The server checks action declarations and permissions on the request.
-- `pending()` matches any work. `pending(null)` matches synchronization only.
-  `loading()` supports the same selectors and a delay, for example
-  `loading(['action' => 'remove', 'args' => [$id], 'delay' => 300])`.
-- `busy`, `dirty`, `paused`, `state`, `errors` and `error` are read-only expression
-  strings. For example, `x-text="{$server->state}.title"` in a PHP heredoc reads
-  the browser's current title.
-
-`Server` is a [configurable view helper](/reference/rendering#custom-server-helper).
-Template variables such as `$server` remain available for application data.
+| Member                              | Description                                |
+| ----------------------------------- | ------------------------------------------ |
+| [`state`](#state)                   | Props and state, including local edits     |
+| [`call()`](#call)                   | Call a declared PHP action                 |
+| [`sync()`](#sync)                   | Send edits and render without an action    |
+| [`pending()`](#pending)             | Match queued or active work                |
+| [`loading()`](#loading)             | Show delayed feedback                      |
+| [`busy`](#busy)                     | A request is running                       |
+| [`dirty`](#dirty)                   | Edits or files await sync                  |
+| [`errors`](#errors)                 | Field validation messages                  |
+| [`error`](#error)                   | Current request failure or `null`          |
+| [`paused`](#paused)                 | Updates paused after a failure             |
+| [`exportDraft()`](#exportdraft)     | Export writable values as JSON             |
+| [`receiveStream()`](#receivestream) | Show a custom stream message               |
+| [`uploads`](#uploads)               | Per-field file progress and controls       |
+| [`realtime`](#realtime)             | Subscription status and deferred refreshes |
 
 <span id="state-and-scope"></span>
 
@@ -132,9 +83,19 @@ refresh; [`x-interact:poll`](/directives/poll) schedules periodic refreshes.
 
 <span id="show-queued-and-executing-work"></span>
 
-## pending()
+## $server.pending() {#pending}
 
-```html
+`$server.pending()` is true while a request is queued or running. Pass
+an action name to check just that action.
+
+### Disable a button while saving
+
+Bind `:disabled` to `$server.pending('save')`. The button becomes available
+again when the last matching request finishes.
+
+::: code-group
+
+```html [HTML]
 <button
   type="button"
   @click="$server.call('save')"
@@ -144,9 +105,21 @@ refresh; [`x-interact:poll`](/directives/poll) schedules periodic refreshes.
 </button>
 ```
 
-`pending()` becomes true immediately for matching accepted queued or executing
-work. Ordinary action buttons remain repeatable unless explicitly disabled;
-[`x-interact:submit`](/directives/submit) protects forms automatically.
+```php [FormHelper]
+<?= $this->Form->button('Save', [
+    'type' => 'button',
+    '@click' => '$server.call("save")',
+    ':disabled' => '$server.pending("save")',
+]) ?>
+```
+
+:::
+
+For a submit button, [`x-interact:submit`](/directives/submit#submission-protection)
+already prevents double submission. For a delayed progress message, use
+[`$server.loading()`](#loading).
+
+### Match a request
 
 | Query                                       | Matches                                          |
 | ------------------------------------------- | ------------------------------------------------ |
@@ -161,7 +134,7 @@ filters require a named action and its complete argument tuple. Scalar types are
 preserved, so `42` and `'42'` differ. Object key order is ignored. Unsent model
 debounce timers do not count.
 
-## loading()
+## $server.loading() {#loading}
 
 ```html
 <span role="status" x-show="$server.loading('save')" x-cloak>Saving…</span>
@@ -362,3 +335,51 @@ and terminal results. Applications own subscription authorization and cleanup.
 
 Connection failures do not pause ordinary island actions. Automatic refresh requests
 retain normal request feedback and failure handling. See [realtime subscriptions](/guide/realtime).
+
+## ServerHelper in PHP templates {#php-expression-helper}
+
+Use `$this->Server` in island templates and elements to generate Alpine expressions.
+[Inline rendering](/guide/islands#inline-rendering) receives the same
+`Interact\View\Helper\ServerHelper` as its first argument. The helper builds a
+string. The browser evaluates it when Alpine runs the directive.
+
+These examples assume an integer `$id` and a declared `remove(int $id)` action.
+
+::: code-group
+
+```php [HTML]
+<button
+    type="button"
+    @click="<?= $this->Server->call('remove', $id) ?>"
+    :disabled="<?= $this->Server->pending('remove', $id) ?>"
+>Remove</button>
+```
+
+```php [FormHelper]
+<?php $expressions = $this->Server->raw(); ?>
+<?= $this->Form->button('Remove', [
+    'type' => 'button',
+    '@click' => $expressions->call('remove', $id),
+    ':disabled' => $expressions->pending('remove', $id),
+]) ?>
+```
+
+:::
+
+The default output is escaped for a quoted HTML attribute. `raw()` returns a
+copy for helpers that escape attribute values themselves. Keep using `h()` for
+ordinary text. Pass PHP values directly to `call()` as positional arguments.
+Strings are literal data, including strings such as `'$event.target.value'`.
+Write dynamic browser expressions directly in Alpine.
+
+- `call('remove', $id)` and `sync()` generate the corresponding bridge calls.
+  The server checks action declarations and permissions on the request.
+- `pending()` matches any work. `pending(null)` matches synchronization only.
+  `loading()` supports the same selectors and a delay, for example
+  `loading(['action' => 'remove', 'args' => [$id], 'delay' => 300])`.
+- `busy`, `dirty`, `paused`, `state`, `errors` and `error` are read-only expression
+  strings. For example, `x-text="{$server->state}.title"` in a PHP heredoc reads
+  the browser's current title.
+
+`Server` is a [configurable view helper](/reference/rendering#custom-server-helper).
+Template variables such as `$server` remain available for application data.
