@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { defineConfig } from 'vite-plus';
+import manifest from './package.json' with { type: 'json' };
 
 export default defineConfig({
   pack: [
@@ -77,6 +78,31 @@ export default defineConfig({
       target: 'es2022',
       dts: { generator: 'tsgo' },
       tsconfig: 'tsconfig.build.json',
+      hooks: {
+        'build:done': async () => {
+          const { name, version, type, license, dependencies } = manifest;
+          const component = {
+            name,
+            version,
+            private: true,
+            type,
+            license,
+            exports: {
+              './component': {
+                types: './component.d.ts',
+                import: './component.js',
+              },
+            },
+            dependencies: {
+              '@types/alpinejs': dependencies['@types/alpinejs'],
+            },
+          };
+          await writeFile(
+            'dist/package.json',
+            JSON.stringify(component, null, 2) + '\n',
+          );
+        },
+      },
     },
     {
       name: 'standalone',

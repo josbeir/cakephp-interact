@@ -1,0 +1,16 @@
+{
+  "name": "@josbeir/cakephp-interact",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./component": {
+      "types": "./component.d.ts",
+      "import": "./component.js"
+    }
+  },
+  "dependencies": {
+    "@types/alpinejs": "^3.13.11"
+  }
+}

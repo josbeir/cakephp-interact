@@ -212,21 +212,21 @@ requests and pushes to `main` and `cake6`. Only `main` deploys to the `github-pa
 environment; pull requests build without deployment permissions. Manual workflow
 runs can publish `main`. Pages settings must use **GitHub Actions** as the source.
 
-Package builds supply an npm module with declarations and a standalone
-`webroot/js/runtime.js`. Commit the standalone bundle and
-`webroot/js/THIRD-PARTY-LICENSES.txt` whenever runtime sources or bundled
-dependencies change. The Quality workflow rebuilds and checks both files against
-the committed versions, rejecting missing or stale assets. Node is contributor
-tooling; standard Composer consumers do not need it.
+Run `npm run build` and commit the standalone `webroot/js/runtime.js`,
+`webroot/js/THIRD-PARTY-LICENSES.txt` and the component package in `dist/`.
+The build generates `dist/package.json` from the root package name, version
+and Alpine types dependency. The Quality workflow rebuilds these assets,
+checks them against the committed versions and tests the component package
+in a fresh app.
 
 Packagist's default GitHub source archives include these committed assets.
 Build and commit the assets before tagging a release.
 
 `package:composer` creates a reproducible archive under
-`build/releases/` with PHP source, docs, the standalone bundle, and third-party
-licenses. This archive is an additional build artifact; attaching it to a GitHub
-release does not replace Packagist's default source archive. The Quality workflow
-validates packages but does not publish them. The npm module under `build/js/`
+`build/releases/` with PHP source, docs, the component package, the standalone
+bundle and third-party licenses. Packagist still uses the default source
+archive when you attach this file to a GitHub release. The Quality workflow
+validates packages without publishing them. The npm module under `build/js/`
 remains generated and untracked for the optional application-owned Alpine
 integration.
 

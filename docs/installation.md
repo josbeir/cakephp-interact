@@ -103,6 +103,24 @@ Interact registers the update route automatically. If you limit middleware
 to specific routes, include island updates in your [CSRF and access
 checks](/security#application-middleware-remains-authoritative).
 
+## Writing Alpine components in TypeScript? {#typescript-components}
+
+If you use the bundled browser script, you can get completions for
+`this.$server` without building Interact. After Composer runs, install the
+component package from your application root.
+
+```sh
+npm install ./vendor/josbeir/cakephp-interact/dist
+```
+
+This installs the helper and Alpine’s type definitions. Keep the bundled
+script enabled. In CI, run `composer install` before `npm ci` so npm can
+find the local package. Try the [typed counter](/guide/alpine#typescript-components)
+to see the helper in use.
+
+If your app starts Alpine, skip this command. The full package below
+provides the same helper under the same package name.
+
 ## Already using Alpine? {#application-owned-alpine}
 
 Only follow these steps if your app already starts Alpine. Use Alpine 3.17.4

@@ -26,6 +26,7 @@ await execute('tar', [
   '-czf',
   archive,
   'composer.json',
+  'dist/package.json',
   'dist/component.js',
   'dist/component.d.ts',
   'LICENSE',
@@ -49,6 +50,7 @@ const { stdout: entries } = await execute('tar', ['-tzf', archive], {
   encoding: 'utf8',
 });
 if (
+  !entries.includes('dist/package.json\n') ||
   !entries.includes('dist/component.js\n') ||
   !entries.includes('dist/component.d.ts\n') ||
   !entries.includes('webroot/js/runtime.js\n') ||

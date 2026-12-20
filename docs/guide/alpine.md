@@ -146,19 +146,14 @@ your factory in `defineIslandComponent()`. Your editor can then suggest
 [`$server` methods](/reference/server) alongside Alpine’s `$refs`, `$dispatch`
 and your own properties.
 
-If Interact starts Alpine for you, install the package from your Composer
-checkout. Run this from your application root after `composer install`.
+If Interact starts Alpine for you, [install the component package](/installation#typescript-components)
+from your application root after `composer install`.
 
 ```sh
-npm install --install-links ./vendor/josbeir/cakephp-interact
+npm install ./vendor/josbeir/cakephp-interact/dist
 ```
 
-The `--install-links` flag copies the package without installing Interact’s
-development tools. Use `npm ci --install-links` in CI after Composer runs.
-Refresh the copy when you update Interact.
-
-The `/component` entry comes ready to use. It loads no browser runtime, so
-you can keep automatic script loading enabled and skip the Interact build.
+Keep automatic script loading enabled. The helper loads no browser runtime.
 Replace the JavaScript registration above with this one and load your
 compiled entry before the Interact script.
 
@@ -187,25 +182,9 @@ checks the action name and arguments. Use method syntax so Alpine can supply
 The helper returns your object unchanged. Only use it inside an island,
 where Interact provides `$server`.
 
-::: details Can I link the package or import the file directly?
-
-Run `npm install ./vendor/josbeir/cakephp-interact` without the flag to
-follow changes in `vendor/` automatically. npm may also install the plugin’s
-development tools when it links the directory.
-
-You can also skip the local npm package entirely. Install the Alpine types
-with `npm install -D @types/alpinejs` and change the import in
-`resources/ts/app.ts` to point directly at the Composer file.
-
-```ts
-import { defineIslandComponent } from '../../vendor/josbeir/cakephp-interact/dist/component.js';
-```
-
-:::
-
-If [your app starts Alpine](/installation#application-owned-alpine), build
-the full npm module and import the helper alongside the plugin. Register
-your data before your existing `Alpine.start()` call.
+If [your app starts Alpine](/installation#application-owned-alpine), the
+full package already includes the helper. Import it alongside the plugin
+and register your data before your existing `Alpine.start()` call.
 
 ```ts
 import interact, { defineIslandComponent } from '@josbeir/cakephp-interact';
