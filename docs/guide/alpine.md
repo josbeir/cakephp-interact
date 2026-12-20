@@ -139,6 +139,63 @@ Keep automatic script loading enabled for this setup. Adding application
 JavaScript does not require rebuilding Interact or importing another Alpine
 instance. The [Quickstart counter](/getting-started) provides `increment()`.
 
+## TypeScript components
+
+If you write your Alpine components in TypeScript, wrap the object returned by
+your factory in `defineIslandComponent()`. Your editor can then suggest
+[`$server` methods](/reference/server) alongside Alpine’s `$refs`, `$dispatch`
+and your own properties.
+
+With the Composer browser script, install the Alpine types in your app
+(`npm install -D @types/alpinejs`). Replace the JavaScript registration above
+with this one in your app’s entry point. Load the compiled module before the
+Interact script.
+
+```ts
+// resources/ts/app.ts
+import { defineIslandComponent } from '../../vendor/josbeir/cakephp-interact/dist/component.js';
+
+declare const Alpine: import('alpinejs').Alpine;
+
+document.addEventListener('alpine:init', () => {
+  Alpine.data('counterTools', () =>
+    defineIslandComponent({
+      increment() {
+        return this.$server.call('increment');
+      },
+    }),
+  );
+});
+```
+
+Try typing `this.$server.` inside `increment()`. TypeScript knows the full
+`IslandBridge` API and infers `Promise<RequestResult>` for the call. PHP still
+checks the action name and arguments. Use method syntax so Alpine can supply
+`this` when the method runs.
+
+If you [build and install the local npm package](/installation#application-owned-alpine),
+you can import the helper alongside the Interact plugin. Register your data
+before your existing `Alpine.start()` call.
+
+```ts
+import interact, { defineIslandComponent } from '@josbeir/cakephp-interact';
+```
+
+Already have your own component helper? Both the Composer module above and
+the npm package export `IslandBridge` and `RequestResult`. You can use
+`import type` to type `$server` without changing how Alpine starts.
+
+```ts
+import type {
+  IslandBridge,
+  RequestResult,
+} from '@josbeir/cakephp-interact/component';
+```
+
+The helper returns your object unchanged and loads no browser runtime. Only
+use it for components mounted inside an island. It leaves ordinary Alpine
+components and their types alone.
+
 <span id="react-to-changing-server-data"></span>
 
 ## Watching state and cleaning up

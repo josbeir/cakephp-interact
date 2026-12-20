@@ -26,6 +26,8 @@ await execute('tar', [
   '-czf',
   archive,
   'composer.json',
+  'dist/component.js',
+  'dist/component.d.ts',
   'LICENSE',
   'README.md',
   'AGENTS.md',
@@ -47,6 +49,8 @@ const { stdout: entries } = await execute('tar', ['-tzf', archive], {
   encoding: 'utf8',
 });
 if (
+  !entries.includes('dist/component.js\n') ||
+  !entries.includes('dist/component.d.ts\n') ||
   !entries.includes('webroot/js/runtime.js\n') ||
   !entries.includes('templates/bake/Island/island.twig\n') ||
   !entries.includes('templates/bake/Island/template.twig\n') ||

@@ -39,6 +39,7 @@ export type {
   RequestOutcome,
   RequestTimings,
 } from './diagnostics/types';
+export { defineIslandComponent } from './component';
 export { IslandClient } from './client';
 const installed = new WeakSet<Alpine>();
 

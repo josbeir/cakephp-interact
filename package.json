@@ -9,12 +9,18 @@
   },
   "files": [
     "build/js",
+    "dist/component.js",
+    "dist/component.d.ts",
     "docs/public/branding/interact-mark.svg"
   ],
   "exports": {
     ".": {
       "types": "./build/js/index.d.ts",
       "import": "./build/js/index.js"
+    },
+    "./component": {
+      "types": "./dist/component.d.ts",
+      "import": "./dist/component.js"
     }
   },
   "peerDependencies": {

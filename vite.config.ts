@@ -68,6 +68,17 @@ export default defineConfig({
       },
     },
     {
+      // Composer consumers need the helper without the runtime or its imports.
+      name: 'component',
+      entry: { component: 'resources/ts/component.ts' },
+      outDir: 'dist',
+      format: 'esm',
+      platform: 'browser',
+      target: 'es2022',
+      dts: { generator: 'tsgo' },
+      tsconfig: 'tsconfig.build.json',
+    },
+    {
       name: 'standalone',
       entry: { runtime: 'resources/ts/standalone.ts' },
       outDir: 'webroot/js',
@@ -113,6 +124,7 @@ export default defineConfig({
       'vendor/**',
       'node_modules/**',
       'build/**',
+      'dist/**',
       'webroot/js/**',
       'tests/test_app/webroot/js/**',
       'docs/.vitepress/dist/**',
@@ -366,6 +378,7 @@ export default defineConfig({
       'vendor',
       'node_modules',
       'build',
+      'dist',
       'webroot/js',
       'tests/test_app/webroot/js',
       'composer.lock',
