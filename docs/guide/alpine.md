@@ -146,14 +146,25 @@ your factory in `defineIslandComponent()`. Your editor can then suggest
 [`$server` methods](/reference/server) alongside Alpine’s `$refs`, `$dispatch`
 and your own properties.
 
-With the Composer browser script, install the Alpine types in your app
-(`npm install -D @types/alpinejs`). Replace the JavaScript registration above
-with this one in your app’s entry point. Load the compiled module before the
-Interact script.
+If Interact starts Alpine for you, install the package from your Composer
+checkout. Run this from your application root after `composer install`.
+
+```sh
+npm install --install-links ./vendor/josbeir/cakephp-interact
+```
+
+The `--install-links` flag copies the package without installing Interact’s
+development tools. Use `npm ci --install-links` in CI after Composer runs.
+Refresh the copy when you update Interact.
+
+The `/component` entry comes ready to use. It loads no browser runtime, so
+you can keep automatic script loading enabled and skip the Interact build.
+Replace the JavaScript registration above with this one and load your
+compiled entry before the Interact script.
 
 ```ts
 // resources/ts/app.ts
-import { defineIslandComponent } from '../../vendor/josbeir/cakephp-interact/dist/component.js';
+import { defineIslandComponent } from '@josbeir/cakephp-interact/component';
 
 declare const Alpine: import('alpinejs').Alpine;
 
@@ -173,17 +184,35 @@ Try typing `this.$server.` inside `increment()`. TypeScript knows the full
 checks the action name and arguments. Use method syntax so Alpine can supply
 `this` when the method runs.
 
-If you [build and install the local npm package](/installation#application-owned-alpine),
-you can import the helper alongside the Interact plugin. Register your data
-before your existing `Alpine.start()` call.
+The helper returns your object unchanged. Only use it inside an island,
+where Interact provides `$server`.
+
+::: details Can I link the package or import the file directly?
+
+Run `npm install ./vendor/josbeir/cakephp-interact` without the flag to
+follow changes in `vendor/` automatically. npm may also install the plugin’s
+development tools when it links the directory.
+
+You can also skip the local npm package entirely. Install the Alpine types
+with `npm install -D @types/alpinejs` and change the import in
+`resources/ts/app.ts` to point directly at the Composer file.
+
+```ts
+import { defineIslandComponent } from '../../vendor/josbeir/cakephp-interact/dist/component.js';
+```
+
+:::
+
+If [your app starts Alpine](/installation#application-owned-alpine), build
+the full npm module and import the helper alongside the plugin. Register
+your data before your existing `Alpine.start()` call.
 
 ```ts
 import interact, { defineIslandComponent } from '@josbeir/cakephp-interact';
 ```
 
-Already have your own component helper? Both the Composer module above and
-the npm package export `IslandBridge` and `RequestResult`. You can use
-`import type` to type `$server` without changing how Alpine starts.
+Already have your own component helper? Import the types you need to
+describe `$server` without changing how Alpine starts.
 
 ```ts
 import type {
@@ -191,10 +220,6 @@ import type {
   RequestResult,
 } from '@josbeir/cakephp-interact/component';
 ```
-
-The helper returns your object unchanged and loads no browser runtime. Only
-use it for components mounted inside an island. It leaves ordinary Alpine
-components and their types alone.
 
 <span id="react-to-changing-server-data"></span>
 
