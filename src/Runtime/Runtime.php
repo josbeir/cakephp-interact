@@ -17,6 +17,7 @@ use Interact\Loading\Initialization;
 use Interact\Loading\MountRenderer;
 use Interact\Loading\Options;
 use Interact\Loading\PendingMount;
+use Interact\Pagination\Configuration;
 use Interact\Pagination\PagePath;
 use Interact\Pagination\Pagination;
 use Interact\Realtime\Subscriptions;
@@ -276,10 +277,11 @@ class Runtime
         UpdateRequest $input,
         IslandContext $context,
     ): PreparedUpdate {
-        $restored = $input->urlRestore ? $this->state->restorationPaths($definition, $input->updates) : null;
+        $restored = $input->urlRestore ? $this->state->restorationPaths($definition, $input->updates) : [];
         $propPaths = $this->parentValues->apply($island, $definition);
         $paths = $this->state->apply($island, $definition, array_replace($this->parentValues->models, $input->updates));
-        $island->attachPagination(new Pagination($definition, $data, $context, $input->pageQuery));
+        $configuration = new Configuration($definition, $restored);
+        $island->attachPagination(new Pagination($definition, $data, $context, $input->pageQuery, $configuration));
         $uploadPaths = $this->authorizeUploads($island, $definition, $data, $input, $context);
         if ($uploadPaths === null) {
             return new PreparedUpdate(false, $data->id, fn(): Result => $this->html->render(
@@ -290,7 +292,7 @@ class Runtime
             ));
         }
 
-        $paths = array_values(array_unique([...$propPaths, ...($restored ?? []), ...$paths, ...$uploadPaths]));
+        $paths = array_values(array_unique([...$propPaths, ...$restored, ...$paths, ...$uploadPaths]));
         $streaming = $definition->streams($input->action);
 
         return new PreparedUpdate($streaming, $data->id, function (Closure $send) use (

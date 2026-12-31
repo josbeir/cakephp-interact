@@ -65,7 +65,10 @@ class Pagination
 
         $fields = array_keys($property->fields());
         $state = $property->state($island);
-        $params = Settings::parameters($property->read($island), $this->identity->state[$property->name] ?? null);
+        $params = Settings::parameters(
+            $property->read($island),
+            $configuration->restoresCursor($property) ? null : $this->identity->state[$property->name] ?? null,
+        );
         $settings = Settings::read($object, $settings + $property->declaration->settings);
         $paginator = $configuration->forState($state, $settings);
         if (!empty($settings['scope'])) {

@@ -18,9 +18,19 @@ use ReflectionClass;
 class Configuration
 {
     /**
-     * Bind immutable compiled declarations, rather than retaining an island instance.
+     * Bind compiled declarations and the URL fields explicitly restored for this request.
+     *
+     * @param list<string> $restored Validated history paths, including unchanged positions.
      */
-    public function __construct(protected readonly Definition $definition) {}
+    public function __construct(protected readonly Definition $definition, protected readonly array $restored = []) {}
+
+    /**
+     * History can restore the same row boundary with a different page size.
+     */
+    public function restoresCursor(PaginationProperty $property): bool
+    {
+        return in_array($property->name . '.cursor', $this->restored, true);
+    }
 
     /**
      * Resolve native paginator aliases from trusted settings.

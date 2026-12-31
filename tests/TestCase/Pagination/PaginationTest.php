@@ -26,11 +26,13 @@ use Interact\Pagination\Configuration;
 use Interact\Pagination\PagePath;
 use Interact\Pagination\Pagination;
 use Interact\Runtime\Factory;
+use Interact\Runtime\Result;
 use Interact\Runtime\Runtime;
 use Interact\Runtime\SnapshotData;
 use Interact\Runtime\Values;
 use Interact\Security\InvalidSnapshotException;
 use Interact\Security\SnapshotCodec;
+use Interact\Test\Fixture\Pagination\EditableFeedIsland;
 use Interact\Test\Fixture\Pagination\IndependentResourceQueriesIsland;
 use Interact\Test\Fixture\Pagination\InvalidAliasIsland;
 use Interact\Test\Fixture\Pagination\ListingIsland;
@@ -75,6 +77,7 @@ class PaginationTest extends TestCase
         $registry = new Registry();
         $registry->register(PageIsland::class, 'Paging');
         $registry->register(ListingIsland::class, 'Listing');
+        $registry->register(EditableFeedIsland::class, 'EditableFeed');
         $registry->register(MixedPagingIsland::class, 'Mixed');
         $registry->register(PrivatePageIsland::class, 'PrivatePaging');
         $registry->register(StateOnlyIsland::class, 'StateOnly');
@@ -356,6 +359,69 @@ class PaginationTest extends TestCase
         $this->assertStringNotContainsString('"feed.page"', $html);
         $this->assertStringContainsString('?utm=mail&after=', $html);
         $this->assertStringContainsString('#interact-pagination-', $html);
+    }
+
+    /**
+     * Sign the new size with a fresh position even when no native query runs until the next sync.
+     */
+    public function testRenderlessSizeEditRestartsCursorTraversal(): void
+    {
+        $next = $this->nextFeedPage();
+        $edited = $this->runtime->update([
+            'snapshot' => $next->snapshot,
+            'updates' => ['feed.limit' => 10],
+            'action' => 'savePreferences',
+        ], $this->context);
+        $this->assertNull($edited->payload()['html']);
+        $this->assertSame(10, Values::map($edited->state['feed'])['limit']);
+        $this->assertSame('', Values::map($edited->state['feed'])['cursor']);
+
+        $synced = $this->runtime->update(['snapshot' => $edited->snapshot], $this->context);
+        $this->assertSame('', Values::map($synced->state['feed'])['cursor']);
+        $this->assertSame(2, Values::map($synced->state['pages'])['page']);
+    }
+
+    /**
+     * A history jump can change page size while preserving the exact same row boundary.
+     */
+    public function testHistoryRetainsExplicitCursorWhenSizeChanges(): void
+    {
+        $next = $this->nextFeedPage();
+        $feed = Values::map($next->state['feed']);
+        $restored = $this->runtime->update([
+            'snapshot' => $next->snapshot,
+            'urlRestore' => true,
+            'updates' => [
+                'pages.page' => 2,
+                'feed.cursor' => $feed['cursor'],
+                'feed.sort' => '',
+                'feed.direction' => 'asc',
+                'feed.limit' => 10,
+            ],
+        ], $this->context);
+        $this->assertSame($feed['cursor'], Values::map($restored->state['feed'])['cursor']);
+        $this->assertSame(10, Values::map($restored->state['feed'])['limit']);
+    }
+
+    /**
+     * Follow the native next link and retain a separate numbered listing on page two.
+     */
+    protected function nextFeedPage(): Result
+    {
+        if (!class_exists(CursorPaginator::class)) {
+            $this->markTestSkipped('Requires CakePHP 5.5 or later.');
+        }
+
+        $mount = $this->runtime->mount('EditableFeed', [], null, $this->context);
+        $matches = [];
+        $this->assertSame(1, preg_match('/"feed\.cursor":"([^"]+)"/', html_entity_decode($mount->html), $matches));
+        $next = $this->runtime->update([
+            'snapshot' => $mount->snapshot,
+            'updates' => ['feed.cursor' => $matches[1], 'pages.page' => 2],
+        ], $this->context);
+        $this->assertSame($matches[1], Values::map($next->state['feed'])['cursor']);
+
+        return $next;
     }
 
     public function testRejectsMissingPageDeclarations(): void

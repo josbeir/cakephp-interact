@@ -74,3 +74,31 @@ test('cursor links preserve sibling pages and support history, sorting and page 
   await page.goto(second);
   await expect(first).toContainText('#6 ');
 });
+
+test('history restores the same cursor with a different page size', async ({
+  page,
+}) => {
+  test.skip(!hasCursor, 'Requires CakePHP 5.5 or later');
+  await page.goto('/search/previous-next');
+  const feed = page.getByRole('region', { name: 'Cursor pagination' });
+  const rows = feed
+    .getByRole('list', { name: 'Resources' })
+    .getByRole('listitem');
+  const next = feed.getByRole('link', { name: 'Next' });
+  await next.click();
+  await expect(rows.first()).toContainText('#6 ');
+  await next.click();
+  await expect(rows.first()).toContainText('#11 ');
+  const fivePerPage = page.url();
+
+  await feed.getByLabel('Resources per page').selectOption('10');
+  await expect(rows.first()).toContainText('#1 ');
+  await next.click();
+  await expect(rows.first()).toContainText('#11 ');
+  await expect(rows).toHaveCount(10);
+
+  await page.evaluate(() => history.go(-2));
+  await expect(rows).toHaveCount(5);
+  await expect(rows.first()).toContainText('#11 ');
+  await expect(page).toHaveURL(fivePerPage);
+});

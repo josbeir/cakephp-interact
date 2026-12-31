@@ -13,8 +13,23 @@ use Cake\Datasource\RepositoryInterface;
 class Settings
 {
     /**
-     * Prepare the native request. A change to sorting or size starts a new cursor traversal
-     * unless the browser also supplied a different position, as it does on history restoration.
+     * A sort or size edit invalidates a reused position. Explicit history restorations
+     * have no previous selection to compare against, even if the cursor is unchanged.
+     *
+     * @param array<string, int|string> $params
+     */
+    public static function staleCursor(array $params, mixed $previous): bool
+    {
+        return (
+            isset($params['cursor'])
+                && is_array($previous)
+                && ($previous['cursor'] ?? null) === $params['cursor']
+                && $previous !== $params
+        );
+    }
+
+    /**
+     * Prepare the native request with the accepted position and optional ordering.
      *
      * @param array<string, int|string> $params
      * @return array<string, int|string>
@@ -23,7 +38,7 @@ class Settings
     {
         if (isset($params['page'])) {
             $params['page'] = max(1, (int)$params['page']);
-        } elseif (is_array($previous) && ($previous['cursor'] ?? null) === $params['cursor'] && $previous !== $params) {
+        } elseif (static::staleCursor($params, $previous)) {
             $params['cursor'] = '';
         }
 
