@@ -3,7 +3,7 @@ php-version = "8.5"
 
 [source]
 paths = ["src", "tests", "templates", "scripts", "rector.php"]
-includes = ["vendor"]
+includes = ["vendor", "tools/stubs"]
 
 [formatter]
 excludes = []

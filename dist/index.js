@@ -2569,16 +2569,20 @@ function paginationLinks(root, writable, apply, failed) {
 function pagingChanges(value, writable) {
 	if (!record(value)) return false;
 	const entries = Object.entries(value);
-	const pages = entries.filter(([key]) => key.split(".").at(-1) === "page");
-	const page = pages[0];
-	if (pages.length !== 1 || !page) return false;
-	const owner = page[0].split(".").slice(0, -1).join(".");
+	const positions = entries.filter(([key]) => {
+		const name = key.split(".").at(-1);
+		return name === "page" || name === "cursor";
+	});
+	const position = positions[0];
+	if (positions.length !== 1 || !position) return false;
+	const owner = position[0].split(".").slice(0, -1).join(".");
 	return entries.every(([key, item]) => {
 		const parts = key.split(".");
 		const name = parts.pop();
 		const type = name === "page" || name === "limit" ? "int" : "string";
 		return parts.join(".") === owner && name !== void 0 && [
 			"page",
+			"cursor",
 			"sort",
 			"direction",
 			"limit"

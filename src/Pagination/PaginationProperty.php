@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Interact\Pagination;
 
+use Cake\Datasource\Paging\PaginatedInterface;
 use Interact\Attribute\Pagination;
 use Interact\Discovery\Property;
 use Interact\Island;
@@ -13,7 +14,7 @@ use ReflectionNamedType;
 use ReflectionProperty;
 
 /**
- * Compiles one explicitly declared PaginationState into a closed scalar transport schema.
+ * Compiles one declared paging property into a closed scalar transport schema.
  *
  * The PHP object remains request-local. Browser edits cannot add fields, change settings,
  * choose object classes, or make a fixed page size writable.
@@ -28,18 +29,25 @@ readonly class PaginationProperty extends Property
     public function __construct(ReflectionProperty $reflection, public Pagination $declaration)
     {
         parent::__construct($reflection, false, true);
-        $this->selection = new Selection($declaration);
+        $type = $reflection->getType();
+        assert($type instanceof ReflectionNamedType);
+        $this->selection = new Selection($declaration, $type->getName() === CursorPaginationState::class);
         $this->bindings();
     }
 
     /**
-     * Restrict object transport to the one explicitly supported built-in paging type.
+     * Restrict object transport to the two built-in paging types.
      */
     #[Override]
     protected function transportType(ReflectionNamedType $type): string
     {
-        if ($type->getName() !== PaginationState::class || $type->allowsNull()) {
-            throw new InvalidArgumentException('Pagination requires a non-nullable PaginationState property.');
+        if (
+            !in_array($type->getName(), [PaginationState::class, CursorPaginationState::class], true)
+            || $type->allowsNull()
+        ) {
+            throw new InvalidArgumentException(
+                'Pagination requires a non-nullable PaginationState or CursorPaginationState property.',
+            );
         }
 
         return 'array';
@@ -60,17 +68,19 @@ readonly class PaginationProperty extends Property
      */
     public function initialize(Island $island): void
     {
-        $this->reflection->setValue($island, new PaginationState(...$this->selection->defaults));
+        $state = $this->selection->cursor ? new CursorPaginationState() : new PaginationState();
+        $this->reflection->setValue($island, $state);
+        $this->assign($island, $this->fields());
     }
 
     /**
      * Read the native object without allowing it into snapshot encoding.
      */
-    public function state(Island $island): PaginationState
+    public function state(Island $island): PaginationState|CursorPaginationState
     {
         /** @var mixed $state */
         $state = $this->reflection->getValue($island);
-        assert($state instanceof PaginationState, 'Compiled paging properties contain PaginationState.');
+        assert($state instanceof PaginationState || $state instanceof CursorPaginationState);
 
         return $state;
     }
@@ -84,15 +94,53 @@ readonly class PaginationProperty extends Property
     public function read(Island $island): array
     {
         $state = $this->state($island);
-        $values = array_intersect_key([
-            'page' => $state->page,
-            'sort' => $state->sort,
-            'direction' => $state->direction,
-            'limit' => $state->limit,
-        ], $this->fields());
+        $position = $state instanceof CursorPaginationState ? ['cursor' => $state->cursor] : ['page' => $state->page];
+        $values = array_intersect_key(
+            $position
+                + [
+                    'sort' => $state->sort,
+                    'direction' => $state->direction,
+                    'limit' => $state->limit,
+                ],
+            $this->fields(),
+        );
         $this->validate($values);
 
         return $values;
+    }
+
+    /**
+     * Normalize only explicit client paging fields, keeping default database ordering out of sort state.
+     *
+     * @param \Cake\Datasource\Paging\PaginatedInterface<int, mixed> $result Native accepted results.
+     * @param array<string, mixed> $params Declared incoming paging values.
+     * @return array{sort: string, direction: string} Normalized native parameters.
+     */
+    public function accept(
+        Island $island,
+        PaginatedInterface $result,
+        array $params,
+    ): array {
+        $state = $this->state($island);
+        $accepted = [
+            'sort' => isset($params['sort']) ? (string)$result->pagingParam('sort') : '',
+            'direction' => (string)($result->pagingParam('direction') ?? 'asc'),
+        ];
+        if ($accepted['sort'] === '') {
+            $accepted['direction'] = 'asc';
+        }
+
+        if ($state instanceof CursorPaginationState) {
+            $state->cursor = (string)($result->pagingParam('cursor') ?? '');
+        } else {
+            $state->page = $result->currentPage();
+        }
+
+        $state->sort = $accepted['sort'];
+        $state->direction = $accepted['direction'];
+        $state->limit = $result->perPage();
+
+        return $accepted;
     }
 
     /**
@@ -103,7 +151,14 @@ readonly class PaginationProperty extends Property
     {
         $values = $this->selection->decode($value);
         $state = $this->state($island);
-        $state->page = $values['page'];
+        if ($state instanceof CursorPaginationState) {
+            assert(isset($values['cursor']));
+            $state->cursor = $values['cursor'];
+        } else {
+            assert(isset($values['page']));
+            $state->page = $values['page'];
+        }
+
         $state->sort = $values['sort'];
         $state->direction = $values['direction'];
         $state->limit = $values['limit'];

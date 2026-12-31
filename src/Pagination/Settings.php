@@ -13,6 +13,28 @@ use Cake\Datasource\RepositoryInterface;
 class Settings
 {
     /**
+     * Prepare the native request. A change to sorting or size starts a new cursor traversal
+     * unless the browser also supplied a different position, as it does on history restoration.
+     *
+     * @param array<string, int|string> $params
+     * @return array<string, int|string>
+     */
+    public static function parameters(array $params, mixed $previous): array
+    {
+        if (isset($params['page'])) {
+            $params['page'] = max(1, (int)$params['page']);
+        } elseif (is_array($previous) && ($previous['cursor'] ?? null) === $params['cursor'] && $previous !== $params) {
+            $params['cursor'] = '';
+        }
+
+        if ($params['sort'] === '') {
+            unset($params['sort'], $params['direction']);
+        }
+
+        return $params;
+    }
+
+    /**
      * Apply native per-repository defaults before enforcing the explicit sort allowlist.
      *
      * @param array<string, mixed> $settings Application-owned configuration.
@@ -25,7 +47,8 @@ class Settings
         if (isset($settings[$alias])) {
             /** @var array<string, mixed> $scoped */
             $scoped = $settings[$alias];
-            $settings = $scoped;
+            // Keep a listing-wide paginator when the repository only overrides query options.
+            $settings = $scoped + array_intersect_key($settings, ['className' => true]);
         }
 
         $settings['sortableFields'] ??= [];

@@ -165,6 +165,11 @@ $routes->connect(
     ['_method' => 'GET', '_name' => 'demo:search:independent'],
 );
 $routes->connect(
+    '/search/previous-next',
+    ['controller' => 'Resources', 'action' => 'previousNext'],
+    ['_method' => 'GET', '_name' => 'demo:search:previous-next'],
+);
+$routes->connect(
     '/search/multiple',
     ['controller' => 'Resources', 'action' => 'multiple'],
     ['_method' => 'GET', '_name' => 'demo:search:multiple'],

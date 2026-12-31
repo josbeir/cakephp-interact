@@ -21,7 +21,7 @@ class Paginated extends PaginatedResultSet
     /**
      * Preserve the native result contract while identifying its explicitly declared paging fields.
      *
-     * @param \Cake\Datasource\Paging\PaginatedInterface<TKey, mixed> $result Native numeric results.
+     * @param \Cake\Datasource\Paging\PaginatedInterface<TKey, mixed> $result Native paginated results.
      * @param list<string> $fields Conventional browser-controlled paging names.
      */
     public function __construct(

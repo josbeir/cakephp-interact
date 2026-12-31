@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace TestApp\Controller;
 
+use Cake\Datasource\Paging\CursorPaginator;
+
 /**
  * Serves the resource-library demo page while its island owns search and pagination requests.
  */
@@ -32,6 +34,14 @@ class ResourcesController extends AppController
      * Render independent URL-bound listings with explicit per-instance prefixes.
      */
     public function independent(): void {}
+
+    /**
+     * Offer keyset navigation when the running framework provides it.
+     */
+    public function previousNext(): void
+    {
+        $this->set('supportsCursor', class_exists(CursorPaginator::class));
+    }
 
     /**
      * Show two independently configured Table listings within one island.

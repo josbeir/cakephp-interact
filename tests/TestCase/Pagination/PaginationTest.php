@@ -6,7 +6,9 @@ namespace Interact\Test\TestCase\Pagination;
 use Cake\Core\Configure;
 use Cake\Database\Connection;
 use Cake\Datasource\ConnectionManager;
+use Cake\Datasource\Paging\CursorPaginator;
 use Cake\Datasource\Paging\NumericPaginator;
+use Cake\Datasource\Paging\SimplePaginator;
 use Cake\Datasource\RepositoryInterface;
 use Cake\Http\Exception\ForbiddenException;
 use Cake\Http\Response;
@@ -32,6 +34,7 @@ use Interact\Security\SnapshotCodec;
 use Interact\Test\Fixture\Pagination\IndependentResourceQueriesIsland;
 use Interact\Test\Fixture\Pagination\InvalidAliasIsland;
 use Interact\Test\Fixture\Pagination\ListingIsland;
+use Interact\Test\Fixture\Pagination\MixedPagingIsland;
 use Interact\Test\Fixture\Pagination\NullablePagingIsland;
 use Interact\Test\Fixture\Pagination\PageIsland;
 use Interact\Test\Fixture\Pagination\PrivatePageIsland;
@@ -72,6 +75,7 @@ class PaginationTest extends TestCase
         $registry = new Registry();
         $registry->register(PageIsland::class, 'Paging');
         $registry->register(ListingIsland::class, 'Listing');
+        $registry->register(MixedPagingIsland::class, 'Mixed');
         $registry->register(PrivatePageIsland::class, 'PrivatePaging');
         $registry->register(StateOnlyIsland::class, 'StateOnly');
         $registry->register(IndependentResourceQueriesIsland::class, 'IndependentResourceQueries');
@@ -330,8 +334,28 @@ class PaginationTest extends TestCase
         $this->assertInstanceOf(NumericPaginator::class, $configuration->paginator([
             'className' => 'Numeric',
         ]));
+        $this->assertInstanceOf(SimplePaginator::class, $configuration->paginator(['className' => 'Simple']));
         $this->expectException(InvalidArgumentException::class);
-        $configuration->paginator(['className' => 'Simple']);
+        $configuration->paginator(['className' => 'Unknown']);
+    }
+
+    /**
+     * Preserve both helper targets and reject mismatched position edits on a shared island.
+     */
+    public function testMixedNavigation(): void
+    {
+        if (!class_exists(CursorPaginator::class)) {
+            $this->expectException(InvalidArgumentException::class);
+            $this->expectExceptionMessageMatches('/CakePHP 5[.]5/');
+        }
+
+        $mount = $this->runtime->mount('Mixed', [], null, $this->context);
+        $html = html_entity_decode($mount->html);
+        $this->assertStringContainsString('"pages.page":2', $html);
+        $this->assertStringContainsString('"feed.cursor":"', $html);
+        $this->assertStringNotContainsString('"feed.page"', $html);
+        $this->assertStringContainsString('?utm=mail&after=', $html);
+        $this->assertStringContainsString('#interact-pagination-', $html);
     }
 
     public function testRejectsMissingPageDeclarations(): void
