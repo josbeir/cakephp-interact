@@ -15,26 +15,23 @@ use InvalidArgumentException;
 readonly class Selection
 {
     /**
-     * @var array{page: int, sort: string, direction: string, limit: int} Native request defaults.
+     * @var array{page?: int, cursor?: string, sort: string, direction: string, limit: int} Native request defaults.
      */
     public array $defaults;
 
     /**
      * Compile typed defaults while keeping page-size configuration in native settings.
      */
-    public function __construct(protected Pagination $declaration)
+    public function __construct(protected Pagination $declaration, public bool $cursor = false)
     {
-        $defaults = $declaration->defaults + ['page' => 1, 'sort' => '', 'direction' => 'asc'];
-        if (array_diff(array_keys($defaults), ['page', 'sort', 'direction']) !== []) {
-            throw new InvalidArgumentException('Pagination defaults support page, sort, and direction only.');
+        $allowed = $cursor ? ['sort', 'direction'] : ['page', 'sort', 'direction'];
+        if (array_diff(array_keys($declaration->defaults), $allowed) !== []) {
+            throw new InvalidArgumentException('Unsupported default for this pagination state.');
         }
 
-        $this->defaults = [
-            'page' => $this->integer($defaults['page'], 'page'),
-            'sort' => $this->text($defaults['sort']),
-            'direction' => $this->text($defaults['direction']),
-            'limit' => $this->integer($declaration->settings['limit'] ?? 20, 'limit'),
-        ];
+        $position = $cursor ? ['cursor' => ''] : ['page' => 1];
+        $defaults = $declaration->defaults + $position + ['sort' => '', 'direction' => 'asc'];
+        $this->defaults = $this->normalize($defaults, $declaration->settings['limit'] ?? 20);
     }
 
     /**
@@ -50,7 +47,7 @@ readonly class Selection
     /**
      * Decode an exact scalar selection without object deserialization or PHP coercion.
      *
-     * @return array{page: int, sort: string, direction: string, limit: int}
+     * @return array{page?: int, cursor?: string, sort: string, direction: string, limit: int}
      */
     public function decode(mixed $value): array
     {
@@ -59,15 +56,27 @@ readonly class Selection
             throw new InvalidArgumentException('Pagination state requires exactly its declared scalar fields.');
         }
 
-        return [
-            'page' => $this->integer($value['page'], 'page'),
-            'sort' => $this->text($value['sort']),
-            'direction' => $this->text($value['direction']),
-            'limit' => $this->integer(
-                $this->declaration->editableLimit ? $value['limit'] : $this->defaults['limit'],
-                'limit',
-            ),
-        ];
+        return $this->normalize($value, $this->declaration->editableLimit ? $value['limit'] : $this->defaults['limit']);
+    }
+
+    /**
+     * Validate the position and shared controls without coercing browser values.
+     *
+     * @param array<array-key, mixed> $values
+     * @return array{page?: int, cursor?: string, sort: string, direction: string, limit: int}
+     */
+    protected function normalize(array $values, mixed $limit): array
+    {
+        $position = $this->cursor
+            ? ['cursor' => $this->text($values['cursor'])]
+            : ['page' => $this->integer($values['page'], 'page')];
+
+        return $position
+            + [
+                'sort' => $this->text($values['sort']),
+                'direction' => $this->text($values['direction']),
+                'limit' => $this->integer($limit, 'limit'),
+            ];
     }
 
     /**
@@ -91,7 +100,7 @@ readonly class Selection
     protected function text(mixed $value): string
     {
         if (!is_string($value)) {
-            throw new InvalidArgumentException('Pagination sort and direction require strings.');
+            throw new InvalidArgumentException('Pagination cursor, sort and direction require strings.');
         }
 
         return $value;

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace TestApp\Model\Table;
 
+use Cake\Database\Expression\ComparisonExpression;
 use Cake\Database\Expression\FunctionExpression;
 use Cake\Database\Expression\QueryExpression;
 use Cake\ORM\Entity;
@@ -79,7 +80,7 @@ class ResourcesTable extends Table
             foreach (['Resources.title', 'Resources.summary', 'Resources.category'] as $field) {
                 $lower = new FunctionExpression('LOWER', [$field => 'identifier']);
                 $position = new FunctionExpression('INSTR', [$lower, $term]);
-                $matches->gt($position, 0, 'integer');
+                $matches->add(new ComparisonExpression($position, 0, 'integer', '>'));
             }
 
             $query->where($matches);

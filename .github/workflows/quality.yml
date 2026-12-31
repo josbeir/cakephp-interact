@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dependencies: [lowest, latest]
+        dependencies: [lowest, latest, cursor]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -26,6 +26,7 @@ jobs:
           php-version: '8.5'
           extensions: intl, mbstring, pdo_sqlite, dom
           coverage: xdebug
+          ini-values: zend.assertions=1
           tools: composer:v2
       - name: Resolve lowest dependencies
         if: matrix.dependencies == 'lowest'
@@ -33,6 +34,9 @@ jobs:
       - name: Resolve latest dependencies
         if: matrix.dependencies == 'latest'
         run: composer update --prefer-stable --prefer-dist --no-interaction
+      - name: Resolve CakePHP with native cursor pagination
+        if: matrix.dependencies == 'cursor'
+        run: composer update cakephp/cakephp:5.5.x-dev --with-all-dependencies --prefer-dist --no-interaction
       - run: composer validate --strict
       - run: composer check
       - run: composer test-coverage
@@ -92,6 +96,10 @@ jobs:
           git diff --exit-code HEAD -- "${assets[@]}"
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:browser
+      - name: Exercise previous and next links with CakePHP 5.5
+        run: |
+          composer update cakephp/cakephp:5.5.x-dev --with-all-dependencies --prefer-dist --no-interaction
+          npm run test:browser -- --project=chromium --project=firefox --project=webkit tests/browser/previous-next.spec.ts
       - run: npm run docs:build
       - run: npm run package:composer
       - name: Verify both npm entry points from the Composer archive
