@@ -9,7 +9,7 @@ async function restoreTitle(editor: Locator, title: string): Promise<void> {
     .page()
     .waitForResponse((response) => targetsIsland(response.request(), id));
   await editor.getByLabel('Article title').fill(title);
-  // Cleanup exercises native submission without depending on another pointer click.
+  // Restore the fixture through the same native submit handler.
   await editor.locator('form').evaluate((form) => {
     if (!(form instanceof HTMLFormElement))
       throw new Error('Missing article form.');
@@ -71,7 +71,9 @@ for (const distribution of ['Composer', 'Application Alpine']) {
         await editor
           .getByLabel('Article title')
           .fill('Updated through a scoped event');
-        await editor.getByRole('button', { name: 'Save article' }).click();
+        await editor
+          .getByRole('button', { name: 'Save article' })
+          .press('Enter');
         await expect(selected.locator('[data-refreshes]')).toHaveText('1');
         await expect(selected.locator('[data-article-title]')).toHaveText(
           'Updated through a scoped event',
@@ -89,7 +91,7 @@ for (const distribution of ['Composer', 'Application Alpine']) {
           .fill('Updated second article');
         await secondEditor
           .getByRole('button', { name: 'Save article' })
-          .click();
+          .press('Enter');
         await expect(other.locator('[data-refreshes]')).toHaveText('1');
         await expect(other.locator('[data-article-title]')).toHaveText(
           'Updated second article',
@@ -142,7 +144,9 @@ for (const distribution of ['Composer', 'Application Alpine']) {
         await editor
           .getByLabel('Article title')
           .fill('Unrelated save after switching');
-        await editor.getByRole('button', { name: 'Save article' }).click();
+        await editor
+          .getByRole('button', { name: 'Save article' })
+          .press('Enter');
         await expect(editor.getByRole('status')).toHaveText('Saved.');
         expect(requests).toHaveLength(0);
         await page.evaluate(() =>

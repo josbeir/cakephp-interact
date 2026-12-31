@@ -5,31 +5,49 @@ description: Dispatch browser events from PHP and refresh parent, sibling, or ma
 
 # Events
 
-`dispatch()` sends a browser event after an accepted island update. Other islands
-can listen with `#[Action(on: 'event-name')]` to invoke PHP, or use Alpine's
-native `@event` syntax for browser behavior and explicit `$server` calls.
+`dispatch()` sends a browser event after a successful update. An editor can
+tell a list to refresh without knowing which islands are on the page.
 
 ## dispatch()
 
-After an application save succeeds:
+In the [article editor](/guide/forms#edit-an-article-title), add the dispatch
+call after a successful save. In the listing island, import
+`Interact\Attribute\Action` and listen for the event.
 
-```php
-$this->dispatch(
-    'article-saved',
-    id: $article->id,
-);
+::: code-group
+
+```php [Editor]
+$this->dispatch('article-saved', id: $this->articleId);
 ```
 
-The event bubbles from the saving island's root. Its detail is browser-visible.
-Validation errors suppress queued success events.
+```php [Listing]
+#[Action(on: 'article-saved')]
+public function refreshArticles(): void
+{
+    // viewData() fetches the list again when the island renders.
+}
+```
+
+:::
+
+The event bubbles from the editor to the window. Each listener sends its own
+action request, including listeners on the editor itself. Validation errors
+suppress queued success events.
+
+To handle the event in a template, use an [Alpine listener](#parent-listeners).
+
+### Event details
+
+Anyone can read the detail in `$event.detail` or fire the same event. Authorize
+each record before using its ID.
 
 Pass detail fields as named arguments:
 
 ```php
 $this->dispatch(
     'article-saved',
-    id: $article->id,
-    title: $article->title,
+    id: $this->articleId,
+    title: $this->title,
 );
 
 // Application-supplied, string-keyed payload:
@@ -44,26 +62,15 @@ The browser receives the same object, accessible as `$event.detail.id`.
 
 ## Action listeners
 
-Import `Action` from `Interact\Attribute` and declare a public island method:
+To use the event details in PHP, name the arguments after the fields you need.
 
 ```php
-/**
- * Refresh the visible article data.
- */
 #[Action(on: 'article-saved')]
-public function articleSaved(
-    int $id,
-    ?string $title = null,
-): void {
-    // Authorize this ID before accessing
-    // protected resources.
+public function articleSaved(int $id, ?string $title = null): void
+{
+    // Load and authorize the article before using it.
 }
 ```
-
-A matching event queues a normal action request for each listening island on the
-page, including the emitting island itself. The action renders by default. Its
-`viewData()` can reload visible data; the method does not need to query or mutate
-anything merely to refresh its island.
 
 Detail keys match parameter names regardless of their order. Extra keys are
 ignored, omitted optional parameters use their PHP defaults, and missing required
@@ -80,10 +87,8 @@ that reach the window. Native propagation applies: `.stop` prevents delivery.
 Pending lazy or manual islands begin listening after initialization; events that
 arrive earlier are not buffered. Removing an island releases its listeners.
 
-Event actions use existing draft capture, CSRF protection, authorization, request
-feedback, and failure handling. They are not automatically retried. Event data is
-untrusted; authorize referenced resources in application code. Dispatch events
-from successful actions and avoid handlers that re-emit their triggering event.
+Event actions follow the same [request rules](/guide/actions) as button clicks.
+Avoid dispatching the same event from its own listener. That would create a loop.
 
 Streaming and realtime notifications keep their explicit
 [`x-interact:on:event`](/directives/on) listeners. They do not automatically invoke

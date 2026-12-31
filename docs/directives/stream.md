@@ -5,9 +5,8 @@ description: Declare display targets for incremental action output.
 
 # x-interact:stream
 
-`x-interact:stream` declares a named, display-only target inside an island.
-[Streaming actions](/guide/streaming) and [realtime display subscriptions](/guide/realtime#append-text)
-append or replace its content.
+`x-interact:stream` marks where incoming text or HTML should appear in an
+island. Give the target a name and use it in the PHP call.
 
 ```html
 <pre x-interact:stream="answer"></pre>

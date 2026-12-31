@@ -1,11 +1,13 @@
 ---
 title: 'Lazy resource count'
-description: Find this example in the demo and feature documentation.
+description: Load a count on demand.
 search: false
 ---
 
 <span id="lazy-resource-count"></span>
 <span id="load-on-demand"></span>
 
-See the [demo and source](/demo#lazy-loading) and the
-[feature documentation](/why).
+# Lazy resource count {#example}
+
+- [Compare loading modes in the demo](/demo#lazy-loading)
+- [Load a count on demand](/guide/lazy-loading)

@@ -5,15 +5,17 @@ description: Diagnose missing runtime assets, CSRF failures, undeclared variable
 
 # Troubleshooting
 
-Start with the browser's Console and Network panels. A successful interaction
-sends a POST to the configured update endpoint and receives JSON containing
-rendered HTML. Record both the HTTP status and response content when diagnosing a
-failure.
+Click the button with your browser’s Network panel open. Look for a POST to
+`/_interact/update` or your [custom endpoint](/security#custom-endpoints).
 
-Use CakePHP's `debug()` inside island classes during development. Interact
-captures its output separately from JSON and SSE updates. Template dumps remain
-in the rendered HTML. See [debugging](/guide/debugging) for viewer controls,
-configuration, and the limitations of `dd()`.
+- **No request** — [check the runtime and Console](#the-page-renders-but-buttons-do-nothing).
+- **Request rejected** — [check the CSRF token](#an-update-fails-csrf-validation)
+  and [the age of the page](#an-old-page-stops-accepting-updates).
+- **200 but no update** — [inspect the response body](#a-request-fails-even-though-its-status-is-200).
+  A login page can also return 200.
+
+In development, [`debug()`](/guide/debugging) shows what the island received.
+Dumps in a template appear in its HTML.
 
 ## The page renders but buttons do nothing
 

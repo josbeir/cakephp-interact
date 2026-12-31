@@ -1,10 +1,12 @@
 ---
 title: 'Save and redirect'
-description: Find this example in the demo and feature documentation.
+description: Redirect after an action.
 search: false
 ---
 
 <span id="save-and-redirect"></span>
 
-See the [demo and source](/demo#redirects-and-downloads) and the
-[feature documentation](/why).
+# Save and redirect {#example}
+
+- [Save an article and leave the page in the demo](/demo#redirects-and-downloads)
+- [Redirect after an action](/guide/redirects-and-downloads)

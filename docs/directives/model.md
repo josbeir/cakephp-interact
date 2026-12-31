@@ -7,10 +7,8 @@ description: Bind HTML inputs to PHP properties and configure when edits reach t
 
 # x-interact:model
 
-`x-interact:model` binds a control to writable state, or a native form to a writable
-array draft using its controls' names.
-
-Declare the property as writable state. Import `State` from `Interact\Attribute`:
+`x-interact:model` keeps a field in sync with a writable island property.
+To bind a title, import `Interact\Attribute\State` and declare the property.
 
 ```php
 #[State(writable: true)]
@@ -34,10 +32,71 @@ public string $title = '';
 
 :::
 
-Omit the expression to use the native control's `name`. An explicit expression
-is a literal property path, such as `title` or `form.address.city`, and takes
-precedence over the name. Props and state without `writable: true` cannot receive
-model edits. See [Properties](/guide/state) for declarations.
+With no expression, the input uses its `name`. An explicit path such as
+`x-interact:model="form.title"` overrides the name. Props and read-only
+[properties](/guide/state) reject edits.
+
+Type a title and call an action to send it to PHP. To send changes as you
+type, use `.live`. To bind several fields together, see [Whole forms](#whole-forms).
+
+<span id="choose-when-to-send-edits"></span>
+
+## Update timing
+
+| Modifier  | When PHP receives the edit             |
+| --------- | -------------------------------------- |
+| None      | On the next action or `$server.sync()` |
+| `.live`   | After a 250 ms typing pause            |
+| `.blur`   | When the field loses focus             |
+| `.change` | On the native `change` event           |
+
+With `.live`, selects, checkboxes and radio buttons send changes immediately.
+All modes update local state immediately. If you click Save before leaving a
+field or before a timer expires, the action still receives the latest values.
+
+### Debounce
+
+Use `.live.debounce.400ms` to wait for a 400 ms pause, even on a select.
+Here `category` is a writable string initialized to `''`.
+
+::: code-group
+
+```html [HTML]
+<label for="category">Category</label>
+<select
+  id="category"
+  name="category"
+  x-interact:model.live.debounce.400ms="category"
+>
+  <option value="">All categories</option>
+  <option value="books">Books</option>
+  <option value="courses">Courses</option>
+</select>
+```
+
+```php [FormHelper]
+<?= $this->Form->control('category', [
+    'type' => 'select',
+    'label' => 'Category',
+    'options' => ['books' => 'Books', 'courses' => 'Courses'],
+    'empty' => 'All categories',
+    'value' => $category,
+    'x-interact:model.live.debounce.400ms' => 'category',
+]) ?>
+```
+
+:::
+
+Use `.debounce` only with `.live`. Omit the duration to use the
+[configured delay](/configuration#javascript-configuration) (250 ms by default)
+or specify `0ms` to `60000ms`. A delay of `0ms` sends the edit immediately.
+Repeated, unknown or conflicting modifiers are errors.
+
+On a form, `.live` follows each control’s timing. Add `.debounce` to apply
+one delay to every control that inherits the binding. Custom `x-modelable`
+inputs and child islands keep their configured live debounce.
+
+See the [search example](/demo#search) for a live filter with pagination.
 
 ## Name inference
 
@@ -191,90 +250,11 @@ protects native submissions. It does not collect unbound controls on its own.
 Form binding uses the JSON update protocol and writable-state checks;
 it does not authorize association IDs, marshal entities, or save records.
 
-<span id="choose-when-to-send-edits"></span>
-
-## Update timing
-
-| Binding                | Request timing                                                                                      |
-| ---------------------- | --------------------------------------------------------------------------------------------------- |
-| `x-interact:model`     | With the next action or `$server.sync()`                                                            |
-| `.live`                | After a typing pause, 250 ms by default; selects, checkboxes, and radios send immediately on change |
-| `.live.debounce.400ms` | After a 400 ms pause, including selection controls                                                  |
-| `.blur`                | When the input loses focus                                                                          |
-| `.change`              | On its native change event                                                                          |
-
-All modes update local browser state immediately. An action captures current
-control values even before blur or an outstanding debounce. Synchronization does
-not save a database record.
-
-Use explicit debounce to group several selection changes into one request:
-
-::: code-group
-
-```html [HTML]
-<select
-  id="category"
-  name="category"
-  x-interact:model.live.debounce.400ms="category"
->
-  <option value="">All categories</option>
-  <option value="books">Books</option>
-  <option value="courses">Courses</option>
-</select>
-```
-
-```php [FormHelper]
-<?= $this->Form->control('category', [
-    'type' => 'select',
-    'label' => 'Category',
-    'options' => ['books' => 'Books', 'courses' => 'Courses'],
-    'empty' => 'All categories',
-    'value' => $category,
-    'x-interact:model.live.debounce.400ms' => 'category',
-]) ?>
-```
-
-:::
-
-This assumes writable string `category` state initialized to `''`.
-`.live.debounce` without a duration explicitly enables the configured delay for
-selection controls too; `.live.debounce.0ms` removes the debounce wait.
-Form-level `.live` uses each control's timing, while an explicit form-level
-`.debounce` applies to all inherited bindings. Custom `x-modelable` values and
-child-island bindings retain their configured live debounce.
-
-Use one timing mode. `.debounce` is valid only with `.live`, optionally followed
-by `0ms` through `60000ms`. Without a duration it uses the [configured debounce default](/configuration#javascript-configuration), initially 250 ms. Unknown, repeated,
-or conflicting modifiers are errors.
-
-::: code-group
-
-```html [HTML]
-<input
-  type="search"
-  aria-label="Search"
-  x-interact:model.live.debounce.400ms="search"
-/>
-```
-
-```php [FormHelper]
-<?= $this->Form->control('search', [
-    'type' => 'search',
-    'label' => false,
-    'aria-label' => 'Search',
-    'value' => $search,
-    'x-interact:model.live.debounce.400ms' => 'search',
-]) ?>
-```
-
-:::
-
-This assumes a writable string `search` property. See the
-[search example](/demo#search) for a model-backed listing.
+## Control examples
 
 <span id="text-fields-and-textareas"></span>
 
-## Textareas
+### Textareas
 
 For a writable string `bio` property:
 
@@ -298,7 +278,7 @@ For a writable string `bio` property:
 
 <span id="select-one-option"></span>
 
-## Selects
+### Selects
 
 For a writable string `country` property initialized to `''`:
 
@@ -329,7 +309,7 @@ For a writable string `country` property initialized to `''`:
 `.live` sends the selected value immediately. For dependent choices, see
 [country and city fields](/demo).
 
-## Radio buttons
+### Radio buttons
 
 A radio group assigns one selected value to a scalar property. For a writable
 string `format` property initialized to `'remote'`:
@@ -374,7 +354,7 @@ All options use the same native name and model path. Choosing **In person** sets
 
 <span id="a-boolean-checkbox"></span>
 
-## Boolean checkboxes
+### Boolean checkboxes
 
 A single checkbox assigns `true` or `false`. Declare writable boolean `business`
 state initialized to `false`:
@@ -401,7 +381,7 @@ state initialized to `false`:
 
 <span id="multiple-checkboxes"></span>
 
-## Checkbox groups
+### Checkbox groups
 
 Multiple checkboxes add or remove their string values from an array. Declare
 writable array `extras` state initialized to `[]`:
@@ -444,7 +424,7 @@ writable array `extras` state initialized to `[]`:
 Both selected options produce `['materials', 'recording']`. Clearing all options
 produces `[]`.
 
-## Multiple selects
+### Multiple selects
 
 The same array property can use a multiple select instead:
 
@@ -473,7 +453,7 @@ The same array property can use a multiple select instead:
 
 <span id="numbers-and-empty-values"></span>
 
-## Numbers
+### Numbers
 
 Declare `int` or `float` state for numeric conversion. A nullable numeric property
 allows an empty input to become `null`:
@@ -511,7 +491,7 @@ public ?int $attendees = null;
 Zero remains `0`. HTML constraints provide browser feedback; application
 validation must still check ranges and allowed choices.
 
-## Nested values
+### Nested values
 
 Declare the owning array as writable and initialize its structure:
 
@@ -547,7 +527,7 @@ public array $form = ['address' => ['city' => '']];
 
 :::
 
-## Custom Alpine inputs
+### Custom Alpine inputs
 
 A wrapper with `x-modelable` can expose a local value to Interact. For the earlier
 writable `country` property:
@@ -576,7 +556,7 @@ Do not combine `x-model` and `x-interact:model` on the same element. Use JSON
 values and keep library instances outside reactive state. See the
 [enhanced select example](/demo#widgets).
 
-## File inputs
+### File inputs
 
 Files require an [`#[Upload]` declaration](/guide/uploads), without timing modifiers:
 

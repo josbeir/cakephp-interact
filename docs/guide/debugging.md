@@ -5,9 +5,9 @@ description: Use CakePHP debug() during JSON and streaming island updates withou
 
 # Debugging
 
-Interact captures CakePHP `debug()` output during island updates and displays it
-outside the island in a development viewer. Capture defaults to the application's
-`debug` mode. No additional debugging function or browser setup is required.
+Call CakePHP’s `debug()` in an action to inspect the values PHP received.
+With CakePHP debug mode enabled, the browser shows the dump in a viewer
+outside the island. The update still runs.
 
 ```php
 use Interact\Attribute\Action;

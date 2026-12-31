@@ -6,8 +6,12 @@ description: Generate empty island classes and matching templates with CakePHP B
 # Bake
 
 `bin/cake bake island` creates an empty island class and its matching PHP template.
-Complete [installation](/installation), then install CakePHP's optional Bake plugin
-as a development dependency if your application does not already have it:
+If you already use Bake, run `bin/cake bake island Counter`.
+
+## Set up Bake
+
+After [installing Interact](/installation), add Bake as a development
+dependency if it’s missing.
 
 ```sh
 composer require --dev cakephp/bake:^4.0@dev
@@ -30,7 +34,9 @@ This branch uses Bake 4 development builds for CakePHP 6. Keep an existing Bake
 registration if your application already loads that version. Bake is
 not required by the deployed Interact runtime.
 
-Supply the name directly, or omit it for interactive setup:
+## Generate the files
+
+Pass the island name or leave it out to answer the prompts.
 
 ```sh
 bin/cake bake island Counter

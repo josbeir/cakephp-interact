@@ -23,7 +23,7 @@ test('a named save event invokes the parent action once and retains another chil
       const refreshed = page.waitForResponse((response) =>
         targetsIsland(response.request(), id),
       );
-      await first.getByRole('button', { name: 'Save article' }).click();
+      await first.getByRole('button', { name: 'Save article' }).press('Enter');
       const response = await refreshed;
       expect(response.status()).toBe(200);
       const payload: unknown = await response.json();
@@ -64,7 +64,7 @@ test('a named save event invokes the parent action once and retains another chil
       targetsIsland(response.request(), editorId),
     );
     await first.getByLabel('Article title').fill(originalTitle);
-    await first.getByRole('button', { name: 'Save article' }).click();
+    await first.getByRole('button', { name: 'Save article' }).press('Enter');
     await restored;
   }
 });

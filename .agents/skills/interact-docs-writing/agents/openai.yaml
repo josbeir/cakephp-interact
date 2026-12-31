@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Interact Docs Writing'
+  short_description: 'Write warm, practical CakePHP Interact documentation'
+  default_prompt: 'Use $interact-docs-writing to revise this guide in the voice of a fellow CakePHP developer.'

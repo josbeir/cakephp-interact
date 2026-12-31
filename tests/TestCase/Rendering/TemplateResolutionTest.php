@@ -38,6 +38,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use TestApp\Island\CounterIsland as Counter;
+use TestApp\Island\TaskBoardIsland;
 
 /**
  * Exercises inferred native templates, plugin ownership, and CakePHP's override cascade.
@@ -81,7 +82,7 @@ class TemplateResolutionTest extends TestCase
     public static function targets(): iterable
     {
         yield 'application subclass' => [LocalEditor::class, 'island/Article/editor', null];
-        yield 'custom application namespace' => [Counter::class, 'island/counter', null];
+        yield 'custom application namespace' => [TaskBoardIsland::class, 'island/task_board', null];
         yield 'class suffix' => [CounterIsland::class, 'island/counter', null];
         yield 'nested plugin' => [Editor::class, 'Commerce.island/Article/editor', 'Commerce'];
         yield 'vendor plugin' => [ProductCard::class, 'Acme/Catalog.island/product_card', 'Acme/Catalog'];
@@ -316,10 +317,9 @@ class TemplateResolutionTest extends TestCase
             new Definition(LiteralTemplate::class),
             [],
         ));
-        $this->assertStringContainsString('Plugin element: 1', $renderer->render(
-            new Definition(ExplicitElement::class),
-            ['count' => 1],
-        ));
+        $element = $renderer->render(new Definition(ExplicitElement::class), ['count' => 1]);
+        $this->assertStringContainsString('Plugin element: 1', $element);
+        $this->assertStringContainsString('@click="$server.call(&quot;increment&quot;)"', $element);
     }
 
     public function testThemeOverridesTakeNativePrecedence(): void

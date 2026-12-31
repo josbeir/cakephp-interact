@@ -97,7 +97,6 @@ class IslandTestTest extends TestCase
     public function testTheDocumentedQuickstartCounterTestWorks(): void
     {
         Configure::write('App.namespace', 'Interact\\Test\\Fixture\\Documentation\\Quickstart');
-        Configure::write('App.paths.templates', [dirname(__DIR__, 2) . '/Fixture/Documentation/Quickstart/templates/']);
         $this->testIsland(QuickstartCounter::class)
             ->assertSet('count', 0)
             ->call('increment')

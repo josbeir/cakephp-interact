@@ -6,6 +6,7 @@ namespace Interact\Loading;
 use Interact\Discovery\Declaration;
 use Interact\View\TemplateView;
 use LogicException;
+
 use function Cake\I18n\__;
 
 /**

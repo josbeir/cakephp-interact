@@ -5,16 +5,13 @@ description: Build a two-tab notification, refresh server-rendered content, and 
 
 # Realtime subscriptions
 
-Realtime subscriptions receive publications from other requests, users, or jobs
-through a configured provider adapter. One publication can update every subscribed
-tab. For incremental output during a single action, use [streaming](/guide/streaming).
+Realtime subscriptions let one request or background job update several open
+tabs. To show progress during one action, use [streaming](/guide/streaming).
 
 ## Before you start
 
-Complete [installation](/installation), then [configure a provider adapter](/guide/realtime-providers).
-Interact includes an **optional Mercure integration** and supports application-owned
-adapters, including WebSocket gateways. The examples below work with either; no
-provider-specific code or separate JavaScript file belongs in the island.
+After [installation](/installation), connect a [realtime provider](/guide/realtime-providers).
+The same PHP examples work with Mercure or your own adapter.
 
 <span id="listen-with-alpine"></span>
 
@@ -104,8 +101,7 @@ in either tab. Both show the sent time without a page reload. The button calls
 `notify()`, the publisher sends the message, and each subscribed island evaluates
 its `x-interact:on:notification` expression.
 
-This example deliberately uses a public topic: everyone subscribed to
-`demo/notifications` can receive it. [Private topics](#private-topics) require
+Everyone subscribed to `demo/notifications` can read these public messages. [Private topics](#private-topics) require
 application-owned access control.
 
 ### Topic, event, and target
@@ -120,269 +116,6 @@ The publisher and subscription must agree on the topic and event. A listener
 receives the application payload directly in `$event.detail`; Interact handles
 island ownership and cleanup. See [`x-interact:on`](/directives/on) for its options.
 
-## Refresh server-rendered HTML
-
-Use `Subscription::refresh()` when PHP should render updated content. This
-standalone clock example needs no database and no custom event listener.
-Create `src/Island/ClockIsland.php` and `templates/island/clock.php`, then mount it:
-
-::: code-group
-
-```php [Island]
-<?php
-declare(strict_types=1);
-
-namespace App\Island;
-
-use Interact\Attribute\Action;
-use Interact\Island;
-use Interact\IslandContext;
-use Interact\Realtime\PublisherInterface;
-use Interact\Realtime\Subscription;
-
-/**
- * Refreshes a server-rendered timestamp in every subscribed tab.
- */
-class ClockIsland extends Island
-{
-    public function __construct(protected readonly PublisherInterface $publisher)
-    {
-    }
-
-    /**
-     * Fetch fresh HTML when another tab requests a clock update.
-     *
-     * @return list<Subscription>
-     */
-    public function subscriptions(IslandContext $context): array
-    {
-        return [
-            Subscription::refresh('demo/clock', event: 'clock-updated', private: false),
-        ];
-    }
-
-    /**
-     * Compute the timestamp on each render rather than storing it in a snapshot.
-     *
-     * @return array{updatedAt: string}
-     */
-    public function viewData(): array
-    {
-        return ['updatedAt' => date('H:i:s')];
-    }
-
-    /**
-     * Signal all readers without performing a local render in the action response.
-     */
-    #[Action(render: false)]
-    public function refreshReaders(): void
-    {
-        $this->publisher->publishEvent('demo/clock', 'clock-updated', private: false);
-    }
-}
-```
-
-```php [Template]
-<?php
-declare(strict_types=1);
-use function Cake\Core\h;
-/**
- * @var \Interact\View\TemplateView $this
- * @var string $updatedAt
- */
-?>
-<div>
-    <p>Connection: <span x-text="$server.realtime.status"></span></p>
-    <p>Last rendered by PHP: <time><?= h($updatedAt) ?></time></p>
-    <?= $this->Form->button('Refresh readers', [
-        'type' => 'button',
-        '@click' => '$server.call("refreshReaders")',
-        ':disabled' => '$server.pending("refreshReaders") || $server.realtime.status !== "connected"',
-    ]) ?>
-</div>
-```
-
-```php [Mount]
-<?= $this->Interact->render('Clock') ?>
-```
-
-:::
-
-Open two tabs and wait for **connected**. After a few seconds, click **Refresh readers**.
-Both tabs fetch fresh HTML and show a new timestamp. `refreshReaders()` publishes
-the signal; `Subscription::refresh()` schedules the ordinary PHP render.
-
-In an application, `viewData()` can read current records through your Table finders.
-Publish the change after saving; synchronization itself never saves data. The
-[chat feed](/demo#realtime) demonstrates persisted history.
-
-## Append text
-
-Use `Subscription::stream()` to deliver text straight into a named display target.
-Create `src/Island/TextFeedIsland.php` and `templates/island/text_feed.php`:
-
-::: code-group
-
-```php [Island]
-<?php
-declare(strict_types=1);
-
-namespace App\Island;
-
-use Interact\Attribute\Action;
-use Interact\Island;
-use Interact\IslandContext;
-use Interact\Realtime\PublisherInterface;
-use Interact\Realtime\Subscription;
-
-/**
- * Publishes a line of text to every subscribed tab's output target.
- */
-class TextFeedIsland extends Island
-{
-    public function __construct(protected readonly PublisherInterface $publisher)
-    {
-    }
-
-    /**
-     * Receive provisional text output on the shared demonstration topic.
-     *
-     * @return list<Subscription>
-     */
-    public function subscriptions(IslandContext $context): array
-    {
-        return [Subscription::stream('demo/feed', event: 'line', private: false)];
-    }
-
-    /**
-     * Append a line without rendering over the provisional output.
-     */
-    #[Action(render: false)]
-    public function appendOutput(): void
-    {
-        $this->publisher->publishText(
-            'demo/feed',
-            'line',
-            'output',
-            'Received at ' . date('H:i:s') . "\n",
-            options: ['private' => false],
-        );
-    }
-}
-```
-
-```php [Template]
-<?php
-declare(strict_types=1);
-/** @var \Interact\View\TemplateView $this */
-?>
-<div>
-    <p>Connection: <span x-text="$server.realtime.status"></span></p>
-    <?= $this->Form->button('Append a line', [
-        'type' => 'button',
-        '@click' => '$server.call("appendOutput")',
-        ':disabled' => '$server.pending("appendOutput") || $server.realtime.status !== "connected"',
-    ]) ?>
-    <pre x-interact:stream="output"></pre>
-</div>
-```
-
-```php [Mount]
-<?= $this->Interact->render('TextFeed') ?>
-```
-
-:::
-
-When both tabs show **connected**, click **Append a line**. Each click adds a line
-in both tabs. The topic is `demo/feed`, the event is `line`, and the third
-`publishText()` argument matches `x-interact:stream="output"`.
-
-## Replace HTML
-
-Use `publishHtml()` with an explicit `.html` target for formatted output. Create
-`src/Island/ResultIsland.php` and `templates/island/result.php`:
-
-::: code-group
-
-```php [Island]
-<?php
-declare(strict_types=1);
-
-namespace App\Island;
-
-use Interact\Attribute\Action;
-use Interact\Island;
-use Interact\IslandContext;
-use Interact\Realtime\PublisherInterface;
-use Interact\Realtime\Subscription;
-
-/**
- * Replaces a display target with trusted application HTML in every subscribed tab.
- */
-class ResultIsland extends Island
-{
-    public function __construct(protected readonly PublisherInterface $publisher)
-    {
-    }
-
-    /**
-     * Receive formatted results on a shared public topic.
-     *
-     * @return list<Subscription>
-     */
-    public function subscriptions(IslandContext $context): array
-    {
-        return [Subscription::stream('demo/results', event: 'result', private: false)];
-    }
-
-    /**
-     * Publish the result without replacing the island template.
-     */
-    #[Action(render: false)]
-    public function replaceOutput(): void
-    {
-        $this->publisher->publishHtml(
-            'demo/results',
-            'result',
-            'output',
-            '<strong>Report ready.</strong>',
-            options: ['replace' => true, 'private' => false],
-        );
-    }
-}
-```
-
-```php [Template]
-<?php
-declare(strict_types=1);
-/** @var \Interact\View\TemplateView $this */
-?>
-<div>
-    <p>Connection: <span x-text="$server.realtime.status"></span></p>
-    <?= $this->Form->button('Show result', [
-        'type' => 'button',
-        '@click' => '$server.call("replaceOutput")',
-        ':disabled' => '$server.pending("replaceOutput") || $server.realtime.status !== "connected"',
-    ]) ?>
-    <div x-interact:stream.html="output"></div>
-</div>
-```
-
-```php [Mount]
-<?= $this->Interact->render('Result') ?>
-```
-
-:::
-
-When both tabs show **connected**, click **Show result**. Both display the formatted
-result. `.html` must match `publishHtml()`; a mode mismatch is rejected.
-`publishText()` keeps HTML characters as literal text. For dynamic HTML, render
-an application-owned CakePHP element and escape its values normally.
-
-Text and HTML publications are provisional display updates. A normal island
-render or page reload replaces them; keep durable results in application storage.
-Targets must contain display-only markup; see [`x-interact:stream`](/directives/stream).
-
 ## Subscription modes
 
 | Declaration                                    | Use it to                                  |
@@ -394,6 +127,115 @@ Targets must contain display-only markup; see [`x-interact:stream`](/directives/
 Topics match exactly; wildcard subscriptions are not supported. Omit `event` to
 receive every event on the topic. Declarations run after mount and on subsequent
 updates; lazy islands subscribe after initialization.
+
+The next examples adapt the same `NoticeIsland`. Keep the button and publisher
+from the first example. Each variation changes the subscription, the body of
+`notify()` and the markup that displays the result.
+
+## Refresh server-rendered HTML
+
+Use `refresh()` when PHP needs to read the latest data. For example, after
+saving an article you could ask every open list to rerun `viewData()`. Try
+the same pattern with a clock.
+
+::: code-group
+
+```php [Island]
+public function subscriptions(IslandContext $context): array
+{
+    return [
+        Subscription::refresh('demo/clock', event: 'clock-updated', private: false),
+    ];
+}
+
+#[Action(render: false)]
+public function notify(): void
+{
+    $this->publisher->publishEvent('demo/clock', 'clock-updated', private: false);
+}
+
+public function viewData(): array
+{
+    return ['updatedAt' => date('H:i:s')];
+}
+```
+
+```php [Template]
+<p>Last rendered by PHP: <time><?= \Cake\Core\h($updatedAt) ?></time></p>
+```
+
+:::
+
+Replace the notification paragraph with the time and remove the two Alpine
+attributes from the outer `div`. Reload both tabs, wait a few seconds and click
+**Send notification**. Both tabs request fresh HTML. If you have unsent edits,
+[the refresh waits](#refreshes-and-drafts).
+
+## Append text
+
+Use `stream()` when the message contains the text to display. Replace the
+notification paragraph with a target named `output`.
+
+::: code-group
+
+```php [Island]
+public function subscriptions(IslandContext $context): array
+{
+    return [Subscription::stream('demo/feed', event: 'line', private: false)];
+}
+
+#[Action(render: false)]
+public function notify(): void
+{
+    $this->publisher->publishText(
+        'demo/feed',
+        'line',
+        'output',
+        'Received at ' . date('H:i:s') . "\n",
+        options: ['private' => false],
+    );
+}
+```
+
+```html [Template]
+<pre x-interact:stream="output"></pre>
+```
+
+:::
+
+Each click adds a line in both tabs. The third argument to `publishText()`
+matches the name on the `pre` element. HTML characters appear as literal text.
+
+## Replace HTML
+
+Keep the `demo/feed` subscription. Change the publisher and the target together
+to send a formatted result. The browser rejects a mismatch between text and HTML.
+
+::: code-group
+
+```php [Island]
+#[Action(render: false)]
+public function notify(): void
+{
+    $this->publisher->publishHtml(
+        'demo/feed',
+        'line',
+        'output',
+        '<strong>Report ready.</strong>',
+        options: ['replace' => true, 'private' => false],
+    );
+}
+```
+
+```html [Template]
+<div x-interact:stream.html="output"></div>
+```
+
+:::
+
+For dynamic HTML, render a CakePHP element and escape its values. Keep controls
+outside [display targets](/directives/stream). A normal render or reload replaces
+streamed content. Save anything you want to keep, as in the [chat demo](/demo#realtime).
 
 ## Publish events, text, and HTML
 
@@ -500,21 +342,13 @@ mounts; browser payloads cannot replace it. See [security](/security#application
 :::
 
 <span id="other-providers"></span>
-
-## Custom providers
-
-The [Advanced providers guide](/guide/realtime-providers#custom-providers) shows
-an application-owned WebSocket gateway, PHP service registration, and browser
-transport. The application-facing examples on this page stay the same.
-
+<span id="custom-providers"></span>
 <span id="configure-mercure"></span>
+<span id="provider-setup"></span>
 
-## Provider setup
-
-Choose the [optional Mercure adapter](/guide/realtime-providers#mercure) or an
-[application-owned provider adapter](/guide/realtime-providers#custom-providers).
-Provider configuration belongs in application bootstrap/services, separately from
-island subscriptions and template listeners.
+See [Mercure setup](/guide/realtime-providers#mercure) or
+[connect a WebSocket gateway](/guide/realtime-providers#custom-providers) to
+change how messages reach subscribers.
 
 ## Demo and testing
 

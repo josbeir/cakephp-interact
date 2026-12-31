@@ -5,7 +5,7 @@ description: Set up the repository, run its PHP and browser quality gates, maint
 
 # Contributing
 
-Read the root [contributor guidelines](https://github.com/josbeir/cakephp-interact/blob/main/AGENTS.md)
+Read the root [contributor guidelines](https://github.com/josbeir/cakephp-interact/blob/cake6/AGENTS.md)
 before changing code. Use PHP 8.5, CakePHP 6 development builds, and Node 24.11+ or Node 26+.
 For installation and fixture setup, start with [the demo](/demo).
 
@@ -51,8 +51,7 @@ Run a feature in isolation:
 ```sh
 vendor/bin/phpunit tests/TestCase/Pagination
 npm test -- tests/js/pagination
-npm run test:browser -- tests/browser/pagination-state.spec.ts \
-  --project=chromium
+npm run test:browser -- tests/browser/pagination-state.spec.ts
 ```
 
 ## PHP checks
@@ -91,7 +90,7 @@ until that toolchain issue is resolved.
 ```sh
 npm run check
 npm run test:coverage
-npx playwright install --with-deps chromium firefox webkit
+npx playwright install firefox
 npm run test:browser
 ```
 
@@ -111,21 +110,23 @@ TypeScript is a normal version 7 dependency. Vite+ uses its native type checker;
 runtime, and emits declarations with the native TypeScript 7 generator. There are no
 TypeScript compatibility aliases or second compiler installations.
 
-Playwright exercises the real CakePHP application in Chromium, Firefox, and
-WebKit with three parallel workers locally. CI uses one worker so container
-startup and teardown cannot interrupt another worker's Chromium requests through
-host network changes. CI stops after the first failed test; local runs report all
-failures. Import `test` and `expect` from
+Local Playwright runs default to Firefox with three parallel workers and report
+all failures. CI runs Chromium, Firefox, and WebKit with one worker and stops
+after the first failure. A single worker keeps container startup and teardown from
+interrupting another worker's Chromium requests through host network changes.
+Import `test` and `expect` from
 `tests/browser/fixtures.ts`; its worker-scoped fixture starts a FrankenPHP container
 with bundled Mercure on a free loopback port. Each worker has separate SQLite,
 session, cache, and upload storage. Teardown removes the container and temporary
 storage; combined app/hub diagnostics remain in `test-results/worker-*.log`.
 Docker is required. Browser tests create their own app instances.
 
-Use Playwright's native filters and worker override for focused runs:
+Use `--project` to select an installed browser locally. Quote `'*'` to select all
+three projects.
 
 ```sh
 npm run test:browser -- tests/browser/form-models.spec.ts --project=chromium
+npm run test:browser -- --project='*'
 npm run test:browser -- --workers=1
 ```
 
@@ -154,18 +155,19 @@ tests and demos. Escape output, use Alpine shorthand, and preserve native form
 semantics. Do not suppress rules, weaken assertions, exclude production code, or
 add coverage-ignore annotations to reach a target.
 
-For feature documentation, start with a direct definition and minimal syntax.
-Keep one page per topic. Small control examples use HTML-first tabs with a
-FormHelper alternative. Keep short examples within the relevant feature or API page. Complete interactions
-live in `tests/test_app/` and are linked from [Demo](/demo). HTTP and browser tests
-exercise that same application; do not maintain a separate documentation app. Check snippets,
-behavior, links, and desktop/mobile navigation.
+Write for someone trying the feature in a CakePHP application. Start with
+the smallest example they can run and explain what they should see. Use
+HTML and FormHelper tabs for small controls, with HTML first. Link to the
+reference for options.
+
+Keep full workflows in `tests/test_app/` and link their source from
+[Demo](/demo). Run the [documentation checks](#documentation-and-releases),
+try the example and follow the links on both desktop and mobile.
 
 ## Release branches
 
-`main` targets CakePHP 5.4+ for Interact 0.2.x. `cake6` targets CakePHP 6 for
-Interact 2.x development. Both require PHP 8.5. Composer aliases expose these
-branches as `0.2.x-dev` and `2.x-dev`; the API is experimental.
+`main` targets CakePHP 5.4+ and `cake6` targets CakePHP 6.x development.
+Both require PHP 8.5.
 
 Develop shared fixes on `main`, then merge `main` into `cake6` with an ordinary
 merge commit. Adapt CakePHP 6 differences and run that branch's checks before
@@ -177,9 +179,8 @@ Do not use `-s ours` for updates between branches: it discards incoming fixes.
 Review dependency constraints, lockfiles, package versions, CI, and documentation
 during forward merges.
 
-The published documentation follows the latest `main` branch and its current
-release line. Keep shared feature documentation synchronized through ordinary
-forward merges into `cake6`, adapting examples and setup for CakePHP 6 there.
+Document the latest features directly. Keep shared guides in sync through forward
+merges into `cake6`, adapting examples and setup for CakePHP 6 there.
 The `cake6` documentation is built and checked on pushes and pull requests, but
 is not published until its release. Only `main` deploys to GitHub Pages.
 Release tags and npm publication are separate from branch preparation.
@@ -211,23 +212,19 @@ requests and pushes to `main` and `cake6`. Only `main` deploys to the `github-pa
 environment; pull requests build without deployment permissions. Manual workflow
 runs can publish `main`. Pages settings must use **GitHub Actions** as the source.
 
-Package builds supply an npm module with declarations and a standalone
-`webroot/js/runtime.js`. Commit the standalone bundle and
-`webroot/js/THIRD-PARTY-LICENSES.txt` whenever runtime sources or bundled
-dependencies change. The Quality workflow rebuilds and checks both files against
-the committed versions, rejecting missing or stale assets. Node is contributor
-tooling; standard Composer consumers do not need it.
+Run `npm run build` and commit the standalone `webroot/js/runtime.js`,
+`webroot/js/THIRD-PARTY-LICENSES.txt` and the compiled npm package in
+`dist/`. The build generates `dist/package.json` from the root package’s
+metadata, exports and runtime dependencies. Packagist’s source archives
+include these committed assets, so rebuild them before tagging a release.
 
-Packagist's default GitHub source archives include these committed assets.
-Build and commit the assets before tagging a release.
-
-`package:composer` creates a reproducible archive under
-`build/releases/` with PHP source, docs, the standalone bundle, and third-party
-licenses. This archive is an additional build artifact; attaching it to a GitHub
-release does not replace Packagist's default source archive. The Quality workflow
-validates packages but does not publish them. The npm module under `build/js/`
-remains generated and untracked for the optional application-owned Alpine
-integration.
+`npm run package:composer` creates a reproducible archive under
+`build/releases/` with PHP source, docs, the npm package, the standalone
+bundle and third-party licenses. The Quality workflow checks the committed
+assets, installs the npm package from this archive in a fresh app and tests
+both entry points and their declarations. It doesn’t publish packages.
+Attaching the archive to a GitHub release leaves Packagist’s default source
+archive in place.
 
 Quality checks run on pull requests and pushes to `main`. Feature-branch pushes
 are checked through their pull request, avoiding duplicate PHP and browser jobs.

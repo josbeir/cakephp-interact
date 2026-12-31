@@ -3,16 +3,21 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 const execute = promisify(execFile);
 
-const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+const { version, files } = JSON.parse(readFileSync('package.json', 'utf8'));
 if (!/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(version)) {
   throw new Error('A valid release version is required.');
 }
+const npmFiles = [
+  'dist/package.json',
+  ...files.filter((file) => file.startsWith('dist/')),
+];
 for (const path of [
+  ...npmFiles,
   'webroot/js/runtime.js',
   'webroot/js/THIRD-PARTY-LICENSES.txt',
 ]) {
   if (!existsSync(path))
-    throw new Error(`Build the browser assets first: ${path}`);
+    throw new Error(`Build the distribution assets first: ${path}`);
 }
 mkdirSync('build/releases', { recursive: true });
 const archive = `build/releases/cakephp-interact-${version}.tar.gz`;
@@ -26,6 +31,7 @@ await execute('tar', [
   '-czf',
   archive,
   'composer.json',
+  ...npmFiles,
   'LICENSE',
   'README.md',
   'AGENTS.md',
@@ -47,6 +53,7 @@ const { stdout: entries } = await execute('tar', ['-tzf', archive], {
   encoding: 'utf8',
 });
 if (
+  npmFiles.some((file) => !entries.includes(file + '\n')) ||
   !entries.includes('webroot/js/runtime.js\n') ||
   !entries.includes('templates/bake/Island/island.twig\n') ||
   !entries.includes('templates/bake/Island/template.twig\n') ||

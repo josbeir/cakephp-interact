@@ -1,11 +1,13 @@
 ---
 title: 'Streaming report'
-description: Find this example in the demo and feature documentation.
+description: Stream output and progress.
 search: false
 ---
 
 <span id="streaming-report"></span>
 <span id="files"></span>
 
-See the [demo and source](/demo#streaming) and the
-[feature documentation](/why).
+# Streaming report {#example}
+
+- [Generate a report in the demo](/demo#streaming)
+- [Stream output and progress](/guide/streaming)

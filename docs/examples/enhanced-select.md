@@ -1,6 +1,6 @@
 ---
 title: 'Enhanced select'
-description: Find this example in the demo and feature documentation.
+description: Bind a JavaScript widget.
 search: false
 ---
 
@@ -9,5 +9,7 @@ search: false
 <span id="files"></span>
 <span id="behavior"></span>
 
-See the [demo and source](/demo#widgets) and the
-[feature documentation](/why).
+# Enhanced select {#example}
+
+- [Try the enhanced select in the demo](/demo#widgets)
+- [Bind a JavaScript widget](/directives/ignore#custom-inputs)

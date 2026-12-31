@@ -5,8 +5,8 @@ description: Bind island properties to query parameters for reloadable links and
 
 # URL state
 
-URL-bound state keeps selected island properties in the page's query string.
-Opening the URL initializes those properties; accepted updates change the URL.
+Bind a property to a query parameter so a reader can bookmark a filtered
+list. Opening `/articles?q=cake&page=2` restores both the search and page.
 
 ## Declaring a binding
 
@@ -20,8 +20,7 @@ public string $search = '';
 public int $page = 1;
 ```
 
-`url: true` uses the property name. A string supplies an alias, giving URLs such
-as `/articles?q=cake&page=2`. URL-bound properties require `writable: true` and a
+`url: true` uses the property name. Here `q` is an alias for `search`. URL-bound properties require `writable: true` and a
 declared default. Props and uploads cannot bind to the query string.
 
 Bind controls normally:
@@ -44,8 +43,63 @@ Bind controls normally:
 
 :::
 
-No additional directive, JavaScript registration, or `$server` operation is needed.
+Type a search term and watch `q` change in the address bar. Only a change to
+`page` adds an entry to browser history in this example.
 See the complete [search example](/demo#search).
+
+## When the URL changes
+
+Interact writes the values PHP returns to the URL, including corrections.
+Deferred edits wait for an action or `$server.sync()`. Live fields use
+their usual delay.
+
+A validation response that renders the form can update the URL too.
+Network, protocol and authorization failures leave it alone. On startup,
+Interact uses `replaceState()` to normalize the parameters it manages.
+
+The page path, fragment, unrelated parameters, and application history state are
+preserved. Declaring a URL binding does not add a route or save application data.
+
+## Browser history
+
+By default, accepted changes replace the current browser entry. This avoids a
+Back-button entry for every live search update.
+
+`history: true` adds an entry when that property's accepted value changes. One
+response creates at most one entry, even if several history-enabled values change.
+Back and Forward restore affected islands in place, without replaying actions
+or reloading the page. Unrelated drafts, local Alpine state, and file selections remain.
+
+Restoration uses the normal signed snapshot, authorization, and update hooks. It
+supplies every URL-bound property to `updated()`, including unchanged values.
+This lets dependent logic respect an explicitly restored page:
+
+```php
+use Interact\UpdatedPaths;
+
+/**
+ * Reset pagination for a new search unless a page was explicitly supplied.
+ *
+ * @param UpdatedPaths $paths Accepted writable paths.
+ */
+public function updated(UpdatedPaths $paths): void
+{
+    if ($paths->has('search') && !$paths->has('page')) {
+        $this->page = 1;
+    }
+
+    // Apply the application's page bounds before rendering.
+}
+```
+
+Apply initial bounds in `mount()` as well. The [search example](/demo#search)
+shows both paths using the same normalization method. Keep persistence in actions;
+`updated()` also runs during history restoration.
+
+Rapid Back/Forward restores the latest selection. Earlier responses cannot rewrite
+its URL, and accepted actions are never repeated. Failed restoration uses normal
+[error handling](/guide/failures); the browser-selected URL remains available for
+reload or explicit recovery.
 
 ## Defaults and types
 
@@ -165,60 +219,6 @@ reserved syntax, not application map keys.
 
 The [URL bindings demo](/demo#url-bindings) exercises nullable selections, nested
 form fields, independent prefixes, renderless actions, and history restoration.
-
-## When the URL changes
-
-The URL changes after an accepted PHP render, using the values returned by PHP.
-Server corrections are reflected in it. Deferred inputs wait for their next action
-or `$server.sync()`; live bindings use their normal debounce.
-
-Renderable validation responses are accepted renders too. Network, protocol,
-and authorization failures do not write a new URL. On initial startup, Interact
-canonicalizes its owned parameters using `replaceState()`.
-
-The page path, fragment, unrelated parameters, and application history state are
-preserved. Declaring a URL binding does not add a route or save application data.
-
-## Browser history
-
-By default, accepted changes replace the current browser entry. This avoids a
-Back-button entry for every live search update.
-
-`history: true` adds an entry when that property's accepted value changes. One
-response creates at most one entry, even if several history-enabled values change.
-Back and Forward restore affected islands in place, without replaying actions
-or reloading the page. Unrelated drafts, local Alpine state, and file selections remain.
-
-Restoration uses the normal signed snapshot, authorization, and update hooks. It
-supplies every URL-bound property to `updated()`, including unchanged values.
-This lets dependent logic respect an explicitly restored page:
-
-```php
-use Interact\UpdatedPaths;
-
-/**
- * Reset pagination for a new search unless a page was explicitly supplied.
- *
- * @param UpdatedPaths $paths Accepted writable paths.
- */
-public function updated(UpdatedPaths $paths): void
-{
-    if ($paths->has('search') && !$paths->has('page')) {
-        $this->page = 1;
-    }
-
-    // Apply the application's page bounds before rendering.
-}
-```
-
-Apply initial bounds in `mount()` as well. The [search example](/demo#search)
-shows both paths using the same normalization method. Keep persistence in actions;
-`updated()` also runs during history restoration.
-
-Rapid Back/Forward restores the latest selection. Earlier responses cannot rewrite
-its URL, and accepted actions are never repeated. Failed restoration uses normal
-[error handling](/guide/failures); the browser-selected URL remains available for
-reload or explicit recovery.
 
 ## Independent islands
 

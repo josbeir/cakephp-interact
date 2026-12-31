@@ -7,7 +7,10 @@ use Interact\Attribute\Action;
 use Interact\Attribute\Prop;
 use Interact\Attribute\State;
 use Interact\Island;
+use Interact\View\Helper\ServerHelper;
 use InvalidArgumentException;
+
+use function Cake\Core\h;
 
 /**
  * Demonstrates isolated mounts and typed action arguments using a server-owned counter.
@@ -53,5 +56,45 @@ class CounterIsland extends Island
     public function reset(): void
     {
         $this->mount();
+    }
+
+    /**
+     * Render this mount's label, accepted value and typed adjustment controls.
+     */
+    public function render(ServerHelper $server): string
+    {
+        $label = (string)h($this->label);
+
+        return <<<HTML
+            <section class="counter" aria-label="{$label}">
+                <div class="counter-heading">
+                    <h3>{$label}</h3>
+                    <span class="quiet">Starts at {$this->initial}</span>
+                </div>
+                <p class="counter-value" aria-live="polite" aria-atomic="true">
+                    <span class="sr-only">Count: </span>{$this->count}
+                </p>
+                <div class="button-row">
+                    <button
+                        type="button"
+                        @click="{$server->call('adjust', -1)}"
+                        aria-label="Decrease by one"
+                    >−1</button>
+                    <button
+                        type="button"
+                        @click="{$server->call('adjust', 1)}"
+                        aria-label="Increase by one"
+                    >+1</button>
+                    <button type="button" class="button-primary" @click="{$server->call('adjust', 5)}">
+                        Add five
+                    </button>
+                    <button type="button" class="button-text" @click="{$server->call('reset')}">
+                        Reset
+                    </button>
+                </div>
+                <p class="field-hint">A server-owned value, bounded between 0 and 99.</p>
+                <p class="request-error" role="alert" x-text="{$server->error} ? {$server->error}.message : ''"></p>
+            </section>
+            HTML;
     }
 }

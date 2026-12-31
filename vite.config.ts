@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { defineConfig } from 'vite-plus';
+import manifest from './package.json' with { type: 'json' };
 
 export default defineConfig({
   pack: [
@@ -54,8 +55,12 @@ export default defineConfig({
     },
     {
       name: 'npm',
-      entry: { index: 'resources/ts/index.ts' },
-      outDir: 'build/js',
+      entry: {
+        index: 'resources/ts/index.ts',
+        component: 'resources/ts/component.ts',
+      },
+      outDir: 'dist',
+      outputOptions: { chunkFileNames: 'shared.js' },
       format: 'esm',
       platform: 'browser',
       target: 'es2022',
@@ -65,6 +70,40 @@ export default defineConfig({
       deps: {
         neverBundle: ['alpinejs', '@alpinejs/morph', 'eventsource-parser'],
         onlyImport: ['alpinejs', '@alpinejs/morph', 'eventsource-parser'],
+      },
+      hooks: {
+        'build:done': async () => {
+          const {
+            name,
+            version,
+            type,
+            license,
+            dependencies,
+            peerDependencies,
+          } = manifest;
+          const packageData = {
+            name,
+            version,
+            private: true,
+            type,
+            license,
+            exports: Object.fromEntries(
+              Object.entries(manifest.exports).map(([key, entry]) => [
+                key,
+                {
+                  types: entry.types.replace('./dist/', './'),
+                  import: entry.import.replace('./dist/', './'),
+                },
+              ]),
+            ),
+            dependencies,
+            peerDependencies,
+          };
+          await writeFile(
+            'dist/package.json',
+            JSON.stringify(packageData, null, 2) + '\n',
+          );
+        },
       },
     },
     {
@@ -113,6 +152,7 @@ export default defineConfig({
       'vendor/**',
       'node_modules/**',
       'build/**',
+      'dist/**',
       'webroot/js/**',
       'tests/test_app/webroot/js/**',
       'docs/.vitepress/dist/**',
@@ -366,6 +406,7 @@ export default defineConfig({
       'vendor',
       'node_modules',
       'build',
+      'dist',
       'webroot/js',
       'tests/test_app/webroot/js',
       'composer.lock',

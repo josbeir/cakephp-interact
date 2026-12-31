@@ -1,6 +1,6 @@
 ---
 title: 'Article form'
-description: Find this example in the demo and feature documentation.
+description: Forms and validation.
 search: false
 ---
 
@@ -9,5 +9,7 @@ search: false
 <span id="behavior"></span>
 <span id="existing-records-and-association-ids"></span>
 
-See the [demo and source](/demo#forms) and the
-[feature documentation](/why).
+# Article form {#example}
+
+- [Edit and validate an article in the demo](/demo#forms)
+- [Forms and validation](/guide/forms)

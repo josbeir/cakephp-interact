@@ -5,8 +5,9 @@ description: Declare uploaded files, bind native inputs, and configure private s
 
 # File uploads
 
-Interact transfers selected files to private temporary storage and makes accepted
-files available as PHP uploaded-file objects.
+`#[Upload]` lets an island receive files from a native file input. Selecting
+a file sends it to private temporary storage. Your save action decides
+whether to keep it and where to store it.
 
 <span id="declare-a-file-and-bind-its-input"></span>
 
@@ -66,6 +67,21 @@ Import `Cake\Core\h` in this template. Interact's `TemporaryUpload` also exposes
 an opaque readonly `id` for individual removal. Files and references are separate
 from writable JSON state; objects and contents are never deserialized from it.
 
+<span id="generate-thumbnails-through-your-application"></span>
+<span id="validate-and-save-explicitly"></span>
+
+## Validation and saving
+
+Pass the uploaded file as an entity field, validate through the Table, then save
+and move it in your application action. Alternatively, use a CakePHP Form for
+validation and storage, as in the [demo upload workflow](/demo#uploads).
+Accepted files remain staged after validation fails, so another submission does
+not resend them. Clear the upload property or replace its accepted file selection after successful storage.
+
+For image thumbnails, prepare a URL with an application image service in
+`viewData()`. Interact does not provide image processing or public preview routes.
+Authorize routes serving temporary files and choose private storage paths.
+
 <span id="add-multiple-attachments"></span>
 
 ## Multiple files
@@ -124,21 +140,6 @@ the session lock. Excess items fail without replacing accepted files.
 These are staging limits. Validate required files, MIME types, dimensions, and
 application rules in CakePHP. The native `accept` attribute is chooser feedback,
 not server validation.
-
-<span id="generate-thumbnails-through-your-application"></span>
-<span id="validate-and-save-explicitly"></span>
-
-## Validation and saving
-
-Pass the uploaded file as an entity field, validate through the Table, then save
-and move it in your application action. Alternatively, use a CakePHP Form for
-validation and storage, as in the [demo upload workflow](/demo#uploads).
-Accepted files remain staged after validation fails, so another submission does
-not resend them. Clear the upload property or replace its accepted file selection after successful storage.
-
-For image thumbnails, prepare a URL with an application image service in
-`viewData()`. Interact does not provide image processing or public preview routes.
-Authorize routes serving temporary files and choose private storage paths.
 
 <span id="show-transfer-feedback-with-alpine"></span>
 

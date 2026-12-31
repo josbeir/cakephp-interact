@@ -5,16 +5,17 @@ description: Load an embedded island when visible, after startup, or on demand.
 
 # Lazy loading
 
-Lazy loading renders a placeholder first and loads the island when it becomes
-visible. Its `mount()`, `viewData()`, and normal template wait until that request.
+Use `loading: 'lazy'` to wait until a reader scrolls a section into view.
+For example, a count at the bottom of a long page can wait until someone
+reaches it.
 
 ```php
 <?= $this->Interact->render('ResourceCount', loading: 'lazy') ?>
 ```
 
-The built-in placeholder supplies loading feedback and failure recovery. Once
-loaded, the island supports normal actions, models, polling, and uploads.
-See the complete [resource count example](/demo#lazy-loading).
+Interact shows a placeholder with loading and recovery controls. It waits
+to run `mount()`, `viewData()` and the normal render until the placeholder
+becomes visible. Try the [resource count demo](/demo#lazy-loading).
 
 ## Loading modes
 
@@ -39,12 +40,11 @@ has initialized and the destination's scroll position is applied, then observe
 that viewport. Fragment targets, preserved scroll, and history restoration use
 their destination position to determine which lazy islands load.
 
-Use Alpine's `x-data` and `x-show` for an optional panel containing a lazy
-island. Opening the panel is local UI behavior; Interact initializes the island
-when its placeholder becomes visible. Add `x-transition` to animate the panel's
-visibility, and application CSS for any entrance animation of loaded content.
-See the [loading modes demo](/demo#lazy-loading) and
-[Alpine primer](/guide/alpine#template-expressions).
+### Load when a panel opens
+
+Wrap a lazy island in a panel controlled by Alpine’s `x-show`. Opening the
+panel makes the placeholder visible and triggers the first request. Use
+[`x-transition`](/guide/alpine#template-expressions) to animate the panel.
 
 ## Manual loading
 

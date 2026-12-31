@@ -25,7 +25,8 @@ use Psr\Http\Message\UriInterface;
  *
  * The runtime constructs a fresh instance on every request. Override initialize(),
  * authorize(), mount(), updated(), and viewData() at their documented lifecycle points; expose
- * browser actions explicitly. Injected services, native Table-locator references, and requests
+ * browser actions explicitly. An optional render() method can return the island content.
+ * Injected services, native Table-locator references, and requests
  * never become snapshot state.
  */
 abstract class Island

@@ -1,6 +1,6 @@
 ---
 title: 'Single document upload'
-description: Find this example in the demo and feature documentation.
+description: Validate and store a file.
 search: false
 ---
 
@@ -8,5 +8,7 @@ search: false
 <span id="files"></span>
 <span id="behavior"></span>
 
-See the [demo and source](/demo#uploads) and the
-[feature documentation](/why).
+# Single document upload {#example}
+
+- [Upload a document in the demo](/demo#uploads)
+- [Validate and store a file](/guide/uploads)

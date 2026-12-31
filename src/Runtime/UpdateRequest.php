@@ -14,6 +14,9 @@ use InvalidArgumentException;
  */
 readonly class UpdateRequest
 {
+    /** Maximum number of positional arguments for one browser action. */
+    public const int MAX_ARGUMENTS = 32;
+
     public string $snapshot;
 
     public string $pageQuery;
@@ -66,7 +69,7 @@ readonly class UpdateRequest
             || !array_is_list($arguments)
             || $action !== null
             && !is_string($action)
-            || count($arguments) > 32
+            || count($arguments) > static::MAX_ARGUMENTS
             || count($updates) > 256
         ) {
             throw new InvalidArgumentException('Invalid island update envelope.');

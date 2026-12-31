@@ -5,6 +5,7 @@ namespace Interact\Rendering;
 
 use Interact\Discovery\Declaration;
 use Interact\Discovery\Definition;
+use Interact\Island;
 use Interact\Loading\Options;
 use Interact\Loading\PlaceholderRenderer;
 use Interact\View\TemplateView;
@@ -12,7 +13,11 @@ use Interact\View\TemplateView;
 /**
  * Bridges the runtime's explicit render contract to CakePHP's native PHP view engine.
  */
-class PhpRenderer implements RendererInterface, PlaceholderRendererInterface, ElementRendererInterface
+class PhpRenderer implements
+    RendererInterface,
+    PlaceholderRendererInterface,
+    ElementRendererInterface,
+    InlineRendererInterface
 {
     /**
      * Applications can supply a TemplateView subclass with their own helper initialization.
@@ -27,6 +32,16 @@ class PhpRenderer implements RendererInterface, PlaceholderRendererInterface, El
     public function render(Definition $definition, array $data): string
     {
         return $this->view->island($definition->declaration, $data);
+    }
+
+    /**
+     * Render the current instance with the same configured helpers and data as a template.
+     *
+     * @param array<string, mixed> $data Complete island view data.
+     */
+    public function inline(Definition $definition, Island $island, array $data): string
+    {
+        return $this->view->inline($definition, $island, $data);
     }
 
     /**

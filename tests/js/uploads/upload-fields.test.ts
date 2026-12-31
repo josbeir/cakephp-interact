@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vite-plus/test';
 import { requestError } from '../../../resources/ts/transport/failure';
 import { UploadFields } from '../../../resources/ts/uploads/fields';
 import type {

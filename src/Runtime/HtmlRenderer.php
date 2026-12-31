@@ -5,6 +5,7 @@ namespace Interact\Runtime;
 
 use Interact\Composition\Relation;
 use Interact\Discovery\Definition;
+use Interact\Discovery\InlineRender;
 use Interact\Island;
 use Interact\IslandContext;
 use Interact\Loading\Options;
@@ -70,11 +71,21 @@ class HtmlRenderer
                         throw new InvalidArgumentException('View data cannot shadow declared state, props, or errors.');
                     }
 
+                    $scope = $values + ['errors' => $island->errors()] + $data;
                     foreach ($definition->paginations() as $name => $pagination) {
-                        $values[$name] = $pagination->state($island);
+                        $scope[$name] = $pagination->state($island);
                     }
 
-                    return $this->renderer->render($definition, $values + ['errors' => $island->errors()] + $data);
+                    if ($definition->declaration->inline instanceof InlineRender) {
+                        return new InlineContent($this->renderer, $this->state)->render(
+                            $island,
+                            $definition,
+                            $scope,
+                            $values,
+                        );
+                    }
+
+                    return $this->renderer->render($definition, $scope);
                 },
             );
 

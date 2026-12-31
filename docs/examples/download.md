@@ -1,10 +1,12 @@
 ---
 title: 'Invoice download'
-description: Find this example in the demo and feature documentation.
+description: Authorize and request a download.
 search: false
 ---
 
 <span id="invoice-download"></span>
 
-See the [demo and source](/demo#redirects-and-downloads) and the
-[feature documentation](/why).
+# Invoice download {#example}
+
+- [Download an invoice in the demo](/demo#redirects-and-downloads)
+- [Authorize and request a download](/guide/redirects-and-downloads#downloads)

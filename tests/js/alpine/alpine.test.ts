@@ -1,6 +1,18 @@
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+  afterEach,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from 'vite-plus/test';
 import Alpine from '@alpinejs/csp';
-import install from '../../../resources/ts/index';
+import install, {
+  defineIslandComponent,
+  type IslandBridge,
+  type RequestResult,
+} from '../../../resources/ts/index';
+import { defineIslandComponent as standaloneComponent } from '@josbeir/cakephp-interact/component';
 
 function root(id: string, content = ''): HTMLDivElement {
   const element = document.createElement('div');
@@ -311,4 +323,47 @@ it('replaces loading placeholder directives instead of inheriting their x-show a
   expect(pending.querySelector('.eyebrow')?.hasAttribute('role')).toBe(false);
   expect(pending.querySelector('.eyebrow')?.hasAttribute('x-show')).toBe(false);
   expect(pending.querySelectorAll('[role="status"]')).toHaveLength(1);
+});
+
+it('types local data and resolves Alpine magics and the closest island at runtime', () => {
+  install(Alpine);
+  const editor = () =>
+    defineIslandComponent({
+      prefix: 'Draft',
+      edit() {
+        expectTypeOf(this.$server).toEqualTypeOf<IslandBridge>();
+        expectTypeOf(this.prefix).toEqualTypeOf<string>();
+        this.$server.state.title = this.prefix;
+        this.$refs.label?.setAttribute('data-title', this.prefix);
+      },
+      save() {
+        return this.$server.call('save', { publish: true, tags: ['cake'] });
+      },
+    });
+  expectTypeOf<ReturnType<typeof editor>['save']>().returns.toEqualTypeOf<
+    Promise<RequestResult>
+  >();
+  expectTypeOf(editor()).not.toHaveProperty('$server');
+  Alpine.data('typedEditor', editor);
+  const parent = root('outer-editor');
+  const child = root(
+    'inner-editor',
+    '<div x-data="typedEditor"><button x-ref="label" @click="edit()">Edit</button></div>',
+  );
+  parent.append(child);
+  document.body.append(parent);
+  Alpine.initTree(parent);
+  const button = child.querySelector('button');
+  button?.click();
+  expect(button?.dataset.title).toBe('Draft');
+  expect(Alpine.evaluateRaw(child, '$server.state.title')).toBe('Draft');
+  expect(Alpine.evaluateRaw(parent, '$server.state.title')).toBe('original');
+});
+
+it('ships the same component contract without installing a runtime', () => {
+  expectTypeOf(standaloneComponent).toEqualTypeOf<
+    typeof defineIslandComponent
+  >();
+  const data = { open: false };
+  expect(standaloneComponent(data)).toBe(data);
 });

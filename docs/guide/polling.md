@@ -13,7 +13,7 @@ search: false
 
 # Polling
 
-This topic is documented on the following pages:
+Refresh an island periodically with `x-interact:poll`.
 
 - [Directive and options](/directives/poll)
 - [Complete job example](/demo#polling)

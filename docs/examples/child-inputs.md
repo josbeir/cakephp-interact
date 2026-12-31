@@ -1,6 +1,6 @@
 ---
 title: 'Reusable child inputs'
-description: Find this example in the demo and feature documentation.
+description: Bind a child input.
 search: false
 ---
 
@@ -10,5 +10,7 @@ search: false
 <span id="multiple-bound-values"></span>
 <span id="deferred-children"></span>
 
-See the [demo and source](/demo#child-inputs) and the
-[feature documentation](/why).
+# Reusable child inputs {#example}
+
+- [Try the order picker in the demo](/demo#child-inputs)
+- [Bind a child input](/guide/nesting#modelable-child-inputs)

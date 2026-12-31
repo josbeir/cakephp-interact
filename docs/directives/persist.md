@@ -5,7 +5,9 @@ description: Retain explicit layout DOM, Alpine state, and compatible embedded i
 
 # x-interact:persist
 
-`x-interact:persist` retains an existing layout region when the destination contains a compatible region with the same literal key.
+`x-interact:persist` keeps a layout region in place during an enhanced visit.
+For example, an audio player can keep playing when the reader opens another
+page with the same compatible `player` region.
 
 ```html
 <div x-interact:persist="player">

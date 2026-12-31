@@ -9,35 +9,28 @@ description: Look up Interact template directives and their supported options.
 
 # HTML directives
 
-Interact directives connect HTML controls and forms to a PHP island. Use them
-inside an island created by `InteractHelper`.
+Use `x-interact:*` attributes to connect a template to PHP or to change how
+links load a page. For local interactions like opening a menu, use
+[Alpine directives](/guide/alpine).
 
-Use Alpine directly for local UI behavior. `@click` listens for browser events,
-`:disabled` and `:class` bind attributes, and `x-show` with `x-transition` controls
-visibility. Interact adds server synchronization and rendering to these Alpine
-templates. See [Alpine and Interact](/guide/alpine) for the ownership boundary.
+| Directive                                     | Use it to                                      |
+| --------------------------------------------- | ---------------------------------------------- |
+| [`x-interact:model`](/directives/model)       | Bind a field or a whole form to writable state |
+| [`x-interact:submit`](/directives/submit)     | Submit a form once without a page reload       |
+| [`x-interact:poll`](/directives/poll)         | Refresh an island at intervals                 |
+| [`x-interact:ignore`](/directives/ignore)     | Leave a widget’s markup alone during an update |
+| [`x-interact:stream`](/directives/stream)     | Display incoming text or HTML                  |
+| [`x-interact:on:event`](/directives/on)       | Handle a streamed or realtime event            |
+| [`x-interact:navigate`](/directives/navigate) | Follow a link without restarting Alpine        |
+| [`x-interact:persist`](/directives/persist)   | Keep a layout region between visits            |
+| [`x-interact:asset`](/directives/asset)       | Reload changed scripts or retain shared styles |
 
-| Directive                                 | Description                                                 |
-| ----------------------------------------- | ----------------------------------------------------------- |
-| [`x-interact:model`](/directives/model)   | Binds a form input to a PHP island property                 |
-| [`x-interact:submit`](/directives/submit) | Handles form submission without a page reload               |
-| [`x-interact:poll`](/directives/poll)     | Refreshes an island at a regular interval                   |
-| [`x-interact:ignore`](/directives/ignore) | Preserves an element and its contents during server updates |
+### When can I leave out the value?
 
-Omitted values use native HTML meaning when available: `x-interact:model.live`
-uses the control's `name`, and `x-interact:navigate` uses the link's `href`.
-`x-interact:poll` without an expression synchronizes; `x-interact:ignore` takes
-no expression. Submission and event handlers, stream and persistence keys, and
-asset policies remain explicit. See [model name inference](/directives/model#name-inference).
+- `x-interact:model` can [use the control’s name](/directives/model#name-inference).
+- `x-interact:navigate` uses the link’s `href`.
+- `x-interact:poll` calls `$server.sync()` by default.
+- `x-interact:ignore` takes no value.
 
-[`$server`](/reference/server) provides island state, actions, and request
-feedback inside Alpine expressions. In `@click="$server.call('save')"`, Alpine
-handles the event and Interact sends the PHP action request.
-
-- [`x-interact:navigate`](/directives/navigate) visits ordinary CakePHP pages.
-- [`x-interact:persist`](/directives/persist) retains explicit layout regions between visits.
-- [`x-interact:asset`](/directives/asset) controls head asset reloads and persistent styles.
-
-[`x-interact:stream`](/directives/stream) declares display targets for incremental action output.
-[`x-interact:on:event`](/directives/on) handles named realtime and streamed events
-inside their owning island, with the application payload in `$event.detail`.
+Supply an explicit value for the other directives. To run a PHP action on
+a click, use Alpine’s `@click` with [`$server.call()`](/reference/server#call).

@@ -13,7 +13,7 @@ search: false
 
 # JavaScript widgets
 
-This topic is documented on the following pages:
+Use `x-interact:ignore` to keep a JavaScript widget intact during updates.
 
 - [DOM protection](/directives/ignore)
 - [Modelable inputs](/directives/model#custom-alpine-inputs)

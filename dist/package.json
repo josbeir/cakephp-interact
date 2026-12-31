@@ -1,0 +1,25 @@
+{
+  "name": "@josbeir/cakephp-interact",
+  "version": "2.0.0-alpha.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./component": {
+      "types": "./component.d.ts",
+      "import": "./component.js"
+    }
+  },
+  "dependencies": {
+    "@alpinejs/morph": "^3.17.4",
+    "@types/alpinejs": "^3.13.11",
+    "eventsource-parser": "^4.1.2"
+  },
+  "peerDependencies": {
+    "alpinejs": "^3.17.4"
+  }
+}

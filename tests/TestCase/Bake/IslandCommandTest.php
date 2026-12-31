@@ -9,6 +9,7 @@ use Cake\Console\ConsoleIoInterface;
 use Cake\Core\Configure;
 use Cake\Datasource\ConnectionManager;
 use Interact\Command\Bake\IslandCommand;
+use Interact\Pagination\PaginationState;
 use Interact\Test\TestSuite\Bake\BakeTestCase;
 use Interact\Test\TestSuite\Bake\ScaffoldCommand;
 use PhpToken;
@@ -53,7 +54,7 @@ class IslandCommandTest extends BakeTestCase
         $this->assertStringContainsString('namespace BakedApp\\Island\\Admin\\Article;', $class);
         $this->assertStringContainsString("#[Pagination]\n    public PaginationState \$paging;", $class);
         $this->assertStringNotContainsString('function ', $class);
-        $this->assertStringContainsString('@var \\Interact\\Pagination\\PaginationState $paging', $template);
+        $this->assertStringContainsString('@var \\' . PaginationState::class . ' $paging', $template);
         $this->assertStringContainsString("render('Admin/Article/Listing')", $this->output->output());
     }
 

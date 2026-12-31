@@ -5,18 +5,16 @@ description: Install the development plugin from Packagist in a CakePHP applicat
 
 # Installation
 
-You need **PHP 8.5**, a **CakePHP 6 development application**, and Composer.
-The standard package includes the browser runtime with Alpine; Node and npm are
-not required.
-For CakePHP 6, install the `dev-cake6` branch from
-[Packagist](https://packagist.org/packages/josbeir/cakephp-interact).
-This development line has an experimental API.
+You need PHP 8.5, a CakePHP 6.x development application, and Composer.
+The package includes Alpine and the browser script, so the standard setup
+needs no Node.js or npm. If your app already starts Alpine, [use your
+existing instance](#application-owned-alpine) after step 3.
 
-To explore without integrating an existing application, [run the demo](/demo).
+## 1. Install the package {#install-in-your-application}
 
-## Install in your application
-
-Run these commands from your CakePHP application's root directory:
+Run these commands from your CakePHP application’s root directory.
+The stability settings allow CakePHP 6 development dependencies while
+preferring stable releases where available.
 
 ```sh
 composer config minimum-stability dev
@@ -24,123 +22,109 @@ composer config prefer-stable true
 composer require josbeir/cakephp-interact:dev-cake6 --with-all-dependencies
 ```
 
-Packagist is Composer's default repository; no custom repository or separate
-clone is needed. The stability settings permit CakePHP's development dependencies
-while preferring stable versions where possible. This branch targets CakePHP 6.
-For CakePHP 5.4+ applications, install Interact `^0.2` instead.
+## 2. Load the plugin {#load-the-plugin}
 
-## Browser runtime {#build-the-browser-runtime}
+Run CakePHP’s `plugin load` command to add Interact to `config/plugins.php`.
+Prefer to register it in `src/Application.php`? Use the **Manual** tab instead.
 
-Composer installs the prebuilt `webroot/js/runtime.js` and its third-party
-license notices with the PHP plugin. The runtime includes Alpine CSP and Alpine
-Morph. The helper queues this script automatically; no JavaScript build is needed.
+::: code-group
 
-Alpine is ready for application templates: use `x-data`, `@click`, `:class`,
-`x-show`, and other Alpine directives alongside Interact. See
-[Alpine and Interact](/guide/alpine) for a practical introduction.
-
-Composer updates supply the matching runtime alongside the PHP source. Deploy
-the included `webroot/` assets with the package and serve them as described below.
-
-## Load the plugin
-
-Add the plugin inside your existing `Application::bootstrap()` method, after
-`parent::bootstrap()`:
-
-```php
-use Interact\InteractPlugin;
-
-$this->addPlugin(InteractPlugin::class);
+```sh [CLI]
+bin/cake plugin load Interact
 ```
 
-The `use` declaration belongs with the imports at the top of
-`src/Application.php`; the call belongs inside the method. Keep your existing
-plugin registrations.
+```php [Manual]
+// src/Application.php, alongside the other imports
+use Interact\InteractPlugin;
 
-## Load the helper
-
-Add this configuration to your existing `AppView`. The complete minimal class is:
-
-```php [src/View/AppView.php]
-<?php
-declare(strict_types=1);
-
-namespace App\View;
-
-use Cake\View\View;
-use Interact\View\Helper\InteractHelper;
-
-/**
- * Makes the island mounting helper available to application templates.
- */
-class AppView extends View
+// In the Application class
+public function bootstrap(): void
 {
-    /**
-     * Register Interact alongside the application's other view helpers.
-     */
-    public function initialize(): void
-    {
-        parent::initialize();
-        $this->addHelper('Interact', ['className' => InteractHelper::class]);
-    }
+    parent::bootstrap();
+    $this->addPlugin(InteractPlugin::class);
+
+    // Keep the rest of your bootstrap code here.
 }
 ```
 
-The helper queues the standalone script once. Ensure your layout outputs the
-script block, usually inside `<head>`:
+:::
 
-```php [templates/layout/default.php — inside head]
+## 3. Load the helper {#load-the-helper}
+
+In `src/View/AppView.php`, register the helper so your templates can call
+`$this->Interact->render()`.
+
+```php
+use Interact\View\Helper\InteractHelper;
+
+// In initialize(), after parent::initialize()
+$this->addHelper('Interact', ['className' => InteractHelper::class]);
+```
+
+## 4. Load the browser script {#build-the-browser-runtime}
+
+The helper queues the script once per page. Check `templates/layout/default.php`
+for this line, usually in `<head>`. Add it if it’s missing.
+
+```php
 <?= $this->fetch('script') ?>
 ```
 
-Serve plugin assets through your normal CakePHP asset setup. For a web server
-serving the application webroot directly, create the plugin asset symlink:
+If your application already starts Alpine, keep that line and
+[register Interact with your existing instance](#application-owned-alpine).
+Otherwise, open `/interact/js/runtime.js` under your app’s base URL.
+You should see JavaScript.
+
+If your web server serves `webroot/` directly and the file is missing,
+link the plugin assets and try the URL again.
 
 ```sh
 bin/cake plugin assets symlink Interact
 ```
 
-Check that `/interact/js/runtime.js` returns JavaScript under your application's
-base URL. See [troubleshooting](/troubleshooting#the-page-renders-but-buttons-do-nothing)
-if it returns a 404 or HTML.
+[Check the asset setup](/troubleshooting#the-page-renders-but-buttons-do-nothing)
+if you still get HTML or a 404. Deploy the matching `webroot/` assets
+whenever you update the plugin.
 
-## Keep the update route protected
+<span id="keep-the-update-route-protected"></span>
 
-The plugin registers `POST /_interact/update`, named `interact:update`.
-Your middleware stack must run CakePHP's error handler, routing, body parser,
-and CSRF protection, together with your authentication integration.
-The update route needs the same access protections as the original page.
+## Try it
 
-Keep CSRF enabled. The helper reads the request's CSRF token and the runtime sends
-it with same-origin update requests. For protected route scopes, read
-[security and deployment](/security) before exposing an island.
+[Build the Quickstart counter](/getting-started) and click **Add one**.
+The count should change from zero to one without a page reload.
 
-**Next:** [Build your first island](/getting-started).
+Interact registers the update route automatically. If you limit middleware
+to specific routes, include island updates in your [CSRF and access
+checks](/security#application-middleware-remains-authoritative).
 
-## Application-owned Alpine
+## Optional npm package {#typescript-components}
 
-Use Alpine 3.17.4 or later in the 3.x series. Interact uses Alpine’s native
-expression evaluation API to keep submission promises and failures observable.
-
-Use this integration when your application already starts Alpine. Both integration
-options support local Alpine behavior and custom `Alpine.data()` registrations;
-the difference is who loads and starts Alpine. This optional integration needs
-**Node 24.11+ or Node 26+** and a JavaScript build. Build the npm
-module in the installed package, then install it from your application's root:
+Install the npm package if you want TypeScript completions for `this.$server`
+or your app starts Alpine. Composer includes the compiled JavaScript and
+type declarations. Run this once from your application root after
+`composer install`.
 
 ```sh
-cd vendor/josbeir/cakephp-interact
-npm ci
-npm run build
-cd ../../..
+npm install ./vendor/josbeir/cakephp-interact/dist
 ```
 
-```sh
-npm install ./vendor/josbeir/cakephp-interact @alpinejs/csp
-```
+In CI, run `composer install` before `npm ci` so npm can find the local
+package. When you update Interact, rebuild your application’s assets.
 
-Set [`Interact.assets.script`](/configuration#browser-assets) to `false` in your
-application configuration so the standalone runtime is not included:
+If Interact starts Alpine, keep the bundled script enabled and import
+the helper from `@josbeir/cakephp-interact/component`. This entry loads
+no browser runtime. Try the [typed counter](/guide/alpine#typescript-components)
+to see the helper in use.
+
+## Already using Alpine? {#application-owned-alpine}
+
+If your application already calls `Alpine.start()`, use the
+[same npm package](#typescript-components) to register Interact on that
+instance. Use Alpine 3.17.4 or later in the 3.x series for asynchronous
+submit handlers.
+
+Keep `<?= $this->fetch('script') ?>` in the layout for page metadata.
+Disable the bundled script in `config/app.php` so Alpine only starts once.
 
 ```php
 'Interact' => [
@@ -148,11 +132,11 @@ application configuration so the standalone runtime is not included:
 ],
 ```
 
-The helper's `autoScript: false` option also disables automatic runtime inclusion.
+You can also set [`autoScript: false`](/configuration#existing-helper-options)
+on the helper. Keep your existing Alpine import and register Interact before
+`Alpine.start()`. This example uses the CSP build (`npm install @alpinejs/csp`).
 
-Register the plugin before your application's existing `Alpine.start()`:
-
-```ts [Application JavaScript entry]
+```js
 import Alpine from '@alpinejs/csp';
 import interact from '@josbeir/cakephp-interact';
 
@@ -160,42 +144,17 @@ Alpine.plugin(interact);
 Alpine.start();
 ```
 
-Load this entry using your application's bundler. Use one Alpine instance per
-page; omit the standalone Interact script for this integration. If you use
-standard `alpinejs` instead, its expression evaluator has different CSP needs.
-For enhanced navigation, mark the versioned entry with
-[x-interact:asset="reload"](/directives/asset#reload-on-asset-changes) or set
-[`Interact.navigationVersion`](/configuration#navigation-compatibility) for each
-incompatible build.
-Use [`createInteract()`](/configuration#javascript-configuration) to override shared
-browser timing defaults. Repeat the module build and refresh your application's dependency after Composer
-updates the plugin.
+Load this entry with your bundler. If you use standard `alpinejs`, check its
+[Content Security Policy requirements](/guide/alpine#csp-build). For timing
+overrides, see [`createInteract()`](/configuration#javascript-configuration).
 
-## Prepare the plugin checkout
+<span id="enhanced-navigation-setup"></span>
 
-For plugin development, you can use a local checkout instead of the Packagist
-package. Install Node 24.11+ or Node 26+, clone the plugin next to your application,
-then build its assets:
+For [enhanced navigation](/directives/navigate), mark your versioned entry
+with [`x-interact:asset="reload"`](/directives/asset#reload-on-asset-changes)
+or [set a navigation version](/configuration#navigation-compatibility).
+The bundled script handles version tracking automatically.
 
-```sh
-git clone https://github.com/josbeir/cakephp-interact.git
-cd cakephp-interact
-npm ci
-npm run build
-```
+<span id="prepare-the-plugin-checkout"></span>
 
-From your application's root directory, configure the sibling checkout as a path
-repository before running the Composer installation commands above:
-
-```sh
-composer config repositories.interact path ../cakephp-interact
-```
-
-Build assets in that checkout. For application-owned Alpine, use
-`npm install ../cakephp-interact @alpinejs/csp` instead of the vendor path.
-
-## Enhanced navigation setup
-
-The Interact installer includes its internal navigation integration. No additional JavaScript dependency or stylesheet is needed. Keep rendering the [configured script block](/configuration#browser-assets) even with `assets.script: false`: the helper supplies document compatibility metadata for the npm integration too.
-
-Use [x-interact:navigate](/directives/navigate) to opt individual links in. The default plugin middleware marks complete HTML responses after application middleware. Missing metadata, unsupported pages, and incompatible document policies use native navigation.
+Working on Interact itself? See the [contributing guide](/contributing).

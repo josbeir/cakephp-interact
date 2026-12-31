@@ -34,10 +34,7 @@ Call the action normally from the template:
 
 :::
 
-After the action succeeds, Interact skips `viewData()`, template rendering,
-snapshot generation, URL-state publication, and queued application events. This
-supports delete-and-redirect actions whose deleted record can no longer render.
-The initiating island stops polling and drops unsent requests before leaving.
+A redirect skips rendering, so you can redirect even after deleting the record.
 
 See the complete [save-and-redirect example](/demo#redirects-and-downloads).
 
@@ -58,9 +55,17 @@ Back should skip the current page:
 $this->redirect(['action' => 'index'], replace: true);
 ```
 
-Redirects perform full-page browser navigation, including a fresh page load for
-same-page fragment targets. They do not enable enhanced navigation or replace
-CakePHP routes.
+By default even a link to a fragment on this page triggers a full page load.
+
+### Enhanced redirects
+
+Pass `navigate: true` explicitly from an action to use [enhanced navigation](/directives/navigate):
+
+```php
+$this->redirect(['action' => 'index'], navigate: true);
+```
+
+Canceling the page visit leaves a retained island usable; the action itself has already run and is never replayed. External destinations and incompatible pages use native navigation.
 
 ## Downloads
 
@@ -176,12 +181,6 @@ Redirects use an explicit JSON navigation result. Unexpected HTTP redirects from
 authentication or other middleware retain normal [failure handling](/guide/failures).
 Failed island requests never automatically repeat actions or file transfers.
 
-## Enhanced redirects
-
-Pass `navigate: true` explicitly from an action to use [enhanced navigation](/directives/navigate):
-
-```php
-$this->redirect(['action' => 'index'], navigate: true);
-```
-
-Redirects use native navigation by default. `replace: true` replaces the history entry. Canceling the page visit leaves a retained island usable; the action itself has already run and is never replayed. External destinations and incompatible pages use native navigation.
+On a successful redirect, Interact skips `viewData()`, template rendering,
+snapshot generation, URL-state publication, and queued application events.
+The initiating island stops polling and drops unsent requests before leaving.
