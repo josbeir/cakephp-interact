@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 /**
  * @var \Interact\View\TemplateView $this
- * @var \Interact\Pagination\Paginated $numbered
- * @var \Interact\Pagination\CursorPaginated $stream
+ * @var \Cake\Datasource\Paging\PaginatedInterface<array-key, mixed> $numbered
+ * @var \Cake\Datasource\Paging\CursorPaginatedInterface<array-key, mixed> $stream
  */
 ?>
 <nav aria-label="Simple pages">
