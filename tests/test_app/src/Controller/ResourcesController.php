@@ -40,6 +40,12 @@ class ResourcesController extends AppController
     public function independent(): void {}
 
     /**
+     * Compare simple and cursor pagination on the same resource library.
+     */
+    #[Get('/search/previous-next', name: 'demo:search:previous-next')]
+    public function previousNext(): void {}
+
+    /**
      * Show two independently configured Table listings within one island.
      */
     #[Get('/search/multiple', name: 'demo:search:multiple')]

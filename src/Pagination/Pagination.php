@@ -44,7 +44,7 @@ class Pagination
     /**
      * Fetch one native result page, bounding stale page numbers without replaying application actions.
      *
-     * @param array<string, mixed> $settings Native numeric paginator configuration.
+     * @param array<string, mixed> $settings Native paginator configuration.
      * @return \Cake\Datasource\Paging\PaginatedInterface<int, mixed>
      * @throws \Interact\Security\InvalidSnapshotException When the signed identity requires a remount.
      * @throws InvalidArgumentException When paging declarations or settings are invalid.
@@ -54,7 +54,7 @@ class Pagination
         Island $island,
         RepositoryInterface|QueryInterface $object,
         array $settings,
-        ?PaginationState $paging = null,
+        ?PaginationStateInterface $paging = null,
     ): PaginatedInterface {
         $path = PagePath::required($this->identity->pagePath);
         $configuration = $this->configuration ?? new Configuration($this->definition);
@@ -63,24 +63,24 @@ class Pagination
             throw new LogicException('Each pagination state can paginate one dataset per request.');
         }
 
-        $fields = $property->fields();
-        $params = $property->read($island);
-        $settings += $property->declaration->settings;
-        if (($params['sort'] ?? '') === '') {
-            unset($params['sort'], $params['direction']);
-        }
-
-        $paginator = $configuration->paginator($settings);
-        $settings = Settings::read($object, $settings);
+        $fields = array_keys($property->fields());
+        $state = $property->state($island);
+        $params = Settings::parameters(
+            $property->read($island),
+            $configuration->restoresCursor($property) ? null : $this->identity->state[$property->name] ?? null,
+        );
+        $settings = Settings::read($object, $settings + $property->declaration->settings);
+        $paginator = $configuration->forState($state, $settings);
         if (!empty($settings['scope'])) {
             throw new InvalidArgumentException('Use the island mount urlPrefix instead of a paginator scope.');
         }
 
-        $settings['allowedParameters'] = array_keys($fields);
+        $settings['allowedParameters'] = $fields;
         unset($settings['className']);
-        $params['page'] = max(1, (int)$params['page']);
-        $result = $this->bounded($paginator, $object, $params, $settings);
-        $accepted = $this->accept($property->state($island), $result, $params);
+        $result = $state instanceof CursorPaginationState
+            ? $paginator->paginate($object, $params, $settings)
+            : $this->bounded($paginator, $object, $params, $settings);
+        $accepted = $property->accept($island, $result, $params);
 
         $values = new State()->export($island, $this->definition);
         foreach ($this->links as $previous) {
@@ -97,47 +97,13 @@ class Pagination
 
         $this->links[$property->name] = $links;
 
-        return new Paginated(
-            $result,
-            $links,
-            array_keys($fields),
-            [
-                'sort' => $accepted['sort'],
-                'direction' => $accepted['direction'],
-            ],
-            $property->name,
-        );
+        return $state instanceof CursorPaginationState
+            ? new CursorPaginated($result, $links, $fields, $accepted, $property->name)
+            : new Paginated($result, $links, $fields, $accepted, $property->name);
     }
 
     /**
-     * Normalize only explicit client paging fields, keeping default database ordering out of sort state.
-     *
-     * @param \Cake\Datasource\Paging\PaginatedInterface<int, mixed> $result Native accepted results.
-     * @param array<string, mixed> $params Declared incoming paging values.
-     * @return array{page: int, limit: int, sort: string, direction: string} Normalized native parameters.
-     */
-    protected function accept(PaginationState $state, PaginatedInterface $result, array $params): array
-    {
-        $accepted = [
-            'page' => $result->currentPage(),
-            'limit' => $result->perPage(),
-            'sort' => isset($params['sort']) ? (string)$result->pagingParam('sort') : '',
-            'direction' => (string)($result->pagingParam('direction') ?? 'asc'),
-        ];
-        if ($accepted['sort'] === '') {
-            $accepted['direction'] = 'asc';
-        }
-
-        $state->page = $accepted['page'];
-        $state->sort = $accepted['sort'];
-        $state->direction = $accepted['direction'];
-        $state->limit = $accepted['limit'];
-
-        return $accepted;
-    }
-
-    /**
-     * Retry an out-of-bounds read once using CakePHP's calculated last page and a fresh query clone.
+     * Retry with CakePHP's fallback page, which is page one for simple pagination.
      *
      * @param array<string, mixed> $params Declared paging state.
      * @param array<string, mixed> $settings Native paginator settings.

@@ -64,10 +64,13 @@ export function paginationLinks(
 function pagingChanges(value: unknown, writable: Writable): value is State {
   if (!record(value)) return false;
   const entries = Object.entries(value);
-  const pages = entries.filter(([key]) => key.split('.').at(-1) === 'page');
-  const page = pages[0];
-  if (pages.length !== 1 || !page) return false;
-  const owner = page[0].split('.').slice(0, -1).join('.');
+  const positions = entries.filter(([key]) => {
+    const name = key.split('.').at(-1);
+    return name === 'page' || name === 'cursor';
+  });
+  const position = positions[0];
+  if (positions.length !== 1 || !position) return false;
+  const owner = position[0].split('.').slice(0, -1).join('.');
   return entries.every(([key, item]) => {
     const parts = key.split('.');
     const name = parts.pop();
@@ -75,7 +78,7 @@ function pagingChanges(value: unknown, writable: Writable): value is State {
     return (
       parts.join('.') === owner &&
       name !== undefined &&
-      ['page', 'sort', 'direction', 'limit'].includes(name) &&
+      ['page', 'cursor', 'sort', 'direction', 'limit'].includes(name) &&
       writable[key]?.type === type &&
       (type === 'int'
         ? typeof item === 'number' && Number.isSafeInteger(item) && item > 0

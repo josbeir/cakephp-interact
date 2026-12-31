@@ -72,7 +72,7 @@ class ResourceSearchIsland extends Island
             $paths->hasAny('search', 'category', 'level', 'paging.sort', 'paging.direction', 'paging.limit')
             && !$paths->has('paging.page')
         ) {
-            $this->paging->page = 1;
+            $this->paging->reset();
         }
     }
 
@@ -88,7 +88,7 @@ class ResourceSearchIsland extends Island
         $this->paging->sort = 'title';
         $this->paging->direction = 'asc';
         $this->paging->limit = 20;
-        $this->paging->page = 1;
+        $this->paging->reset();
     }
 
     /**

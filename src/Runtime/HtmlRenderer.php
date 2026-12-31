@@ -11,6 +11,7 @@ use Interact\IslandContext;
 use Interact\Loading\Options;
 use Interact\Loading\PlaceholderRenderer;
 use Interact\Navigation\Identity;
+use Interact\Pagination\Settings;
 use Interact\Realtime\Subscriptions;
 use Interact\Rendering\PlaceholderRendererInterface;
 use Interact\Rendering\RendererInterface;
@@ -131,6 +132,14 @@ class HtmlRenderer
         SnapshotData $identity,
         IslandContext $context,
     ): Result {
+        foreach ($definition->paginations() as $name => $property) {
+            if (!Settings::staleCursor($property->read($island), $identity->state[$name] ?? null)) {
+                continue;
+            }
+
+            $property->state($island)->reset();
+        }
+
         return $this->responses->build($island, $definition, $identity, $context);
     }
 

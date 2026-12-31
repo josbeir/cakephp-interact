@@ -17,7 +17,7 @@ final readonly class Pagination
     /**
      * Configure a listing independently of other pagination properties on the same island.
      *
-     * @param array<string, mixed> $settings Native numeric paginator defaults, kept server-side.
+     * @param array<string, mixed> $settings Native paginator defaults, kept server-side.
      * @param bool|array<string, string> $url Bind all paging fields or only the named aliases.
      * @param bool|list<string> $history Push history for all URL fields or a selected subset.
      * @param bool $editableLimit Allow browser changes to the configured page size.

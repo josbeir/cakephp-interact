@@ -13,7 +13,7 @@ use Interact\Action\ActionEffects;
 use Interact\Action\Outcome;
 use Interact\Event\BrowserEvent;
 use Interact\Pagination\Pagination;
-use Interact\Pagination\PaginationState;
+use Interact\Pagination\PaginationStateInterface;
 use Interact\Realtime\Subscription;
 use Interact\Validation\ErrorNormalizer;
 use InvalidArgumentException;
@@ -86,7 +86,7 @@ abstract class Island
      * Paginate an application-owned query using its declared paging state and native CakePHP settings.
      *
      * @param array<string, mixed> $settings Per-call overrides for attribute settings.
-     * @param PaginationState|null $paging Required when the island declares multiple paginators.
+     * @param PaginationStateInterface|null $paging Required when the island declares multiple paginators.
      * @return \Cake\Datasource\Paging\PaginatedInterface<int, mixed>
      * @throws LogicException When called outside an island request or twice for the same pagination state.
      * @throws InvalidArgumentException When paging state or native settings are invalid.
@@ -95,7 +95,7 @@ abstract class Island
     public function paginate(
         RepositoryInterface|QueryInterface $object,
         array $settings = [],
-        ?PaginationState $paging = null,
+        ?PaginationStateInterface $paging = null,
     ): PaginatedInterface {
         $pagination = $this->pagination ?? throw new LogicException('Pagination requires an island runtime.');
 

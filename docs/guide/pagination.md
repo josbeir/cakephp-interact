@@ -21,7 +21,7 @@ public PaginationState $paging;
 
 | Attribute option | Default | Behavior                                                                        |
 | ---------------- | ------- | ------------------------------------------------------------------------------- |
-| `settings`       | `[]`    | Server-owned native numeric paginator settings.                                 |
+| `settings`       | `[]`    | Server-owned native paginator settings.                                         |
 | `url`            | `false` | Bind every enabled field with `true`, or selected fields using an alias map.    |
 | `history`        | `false` | Push history for every bound field with `true`, or a list of bound field names. |
 | `editableLimit`  | `false` | Accept browser changes to the page size.                                        |
@@ -117,6 +117,74 @@ Click **Next** to load the second page. Interact remembers the page in
 `$paging` and reruns the query. Only the selection travels with the browser.
 See the [search demo](/demo#search) for a working Table and dataset.
 
+## Previous and next without a total
+
+If your readers only need **Previous** and **Next**, you can skip the count query.
+Keep the `viewData()` method from the example above and pick a way to remember
+where the reader stopped.
+
+### Simple pagination
+
+Use CakePHP's `SimplePaginator` when you want a short URL such as `?page=2`.
+It still uses a page number to find the next set of rows.
+
+```php
+use Interact\Attribute\Pagination;
+use Interact\Pagination\PaginationState;
+
+#[Pagination(
+    settings: ['className' => 'Simple', 'limit' => 20, 'order' => ['Resources.id' => 'asc']],
+    url: true,
+)]
+public PaginationState $paging;
+```
+
+### Cursor pagination
+
+For a feed that keeps growing while someone reads it, use `CursorPaginationState`.
+When the reader clicks **Next**, CakePHP starts after the last row they saw.
+A new row at the top won't push that row onto the next page.
+
+```php
+use Interact\Attribute\Pagination;
+use Interact\Pagination\CursorPaginationState;
+
+#[Pagination(
+    settings: ['limit' => 20, 'order' => ['Resources.id' => 'desc']],
+    url: true,
+    history: true,
+)]
+public CursorPaginationState $paging;
+```
+
+The property type selects CakePHP's `CursorPaginator`. Set `order` in the
+pagination settings. Choose non-null columns that your query selects and whose
+values stay stable as you browse. CakePHP adds the primary key to break ties.
+
+### Render the links
+
+Both modes use the same helper calls. Replace the numbered navigation and
+total counter in the first example with these links.
+
+```php
+<nav aria-label="Resource pages">
+    <ul>
+        <?= $this->Paginator->prev('Previous') ?>
+        <?= $this->Paginator->next('Next') ?>
+    </ul>
+</nav>
+```
+
+Try the [previous and next demo](/demo#previous-next). Follow **Next** twice,
+then use your browser's **Back** button. With cursor pagination you'll see a
+signed token in the URL. Pass it through unchanged. CakePHP ignores an invalid
+token and Interact clears it from the accepted state.
+
+Changing the sort or page size starts a new cursor traversal. For application
+filters, call `$this->paging->reset()` in `updated()` when the filter changes,
+unless the same update restores `paging.cursor`. Always apply your usual
+visibility and authorization rules to the query.
+
 ## Sorting
 
 Configure an explicit public allowlist in the attribute:
@@ -177,17 +245,19 @@ use Interact\UpdatedPaths;
 public function updated(UpdatedPaths $paths): void
 {
     if ($paths->has('search') && !$paths->has('paging.page')) {
-        $this->paging->page = 1;
+        $this->paging->reset();
     }
 }
 ```
 
-Respect explicitly supplied page paths so history can restore filters and paging
-together. Pagination bounds negative or stale page numbers and keeps empty results
-on page one. Corrected values reach the PHP object, template, signed snapshot,
-and URL bindings. An out-of-bounds read is rerun once at the calculated last page;
-actions are never replayed. Renderless actions skip queries and normalization until
-the next rendered update.
+Checking the position path lets history restore filters and paging together.
+For a cursor listing, check `paging.cursor` in place of `paging.page`.
+Both state types support `reset()` and keep the current sort and page size.
+
+If the requested page is empty after a deletion, numeric pagination retries at
+the last available page. Simple pagination returns to the first page because
+it has no total. Interact runs the query again without replaying the action.
+Renderless actions defer this work until the next render.
 
 ## Optional URL bindings
 
@@ -344,12 +414,12 @@ Their conventional page keys become `articles_page` and `products_page`.
 
 ## Configuration and state
 
-Interact creates a fresh `PaginationState` before `initialize()` on every request.
+Interact creates a fresh `PaginationState` or `CursorPaginationState` before `initialize()` on every request.
 `paginate()` returns a native `PaginatedInterface` and accepts:
 
 - `$object`: a `RepositoryInterface` or `QueryInterface`.
 - `$settings`: optional native paginator overrides; defaults to `[]`.
-- `$paging`: the selected `PaginationState`; optional with one declaration.
+- `$paging`: the selected state object, optional with one declaration.
 
 Resolve queries and Tables through the application's normal locator.
 Per-call settings override attribute settings using CakePHP's shallow array precedence.
@@ -358,15 +428,17 @@ calls such as `SortField::desc()` that cannot be evaluated in an attribute.
 
 Each property owns its settings and selection. Native `limit`, `maxLimit`, `order`,
 `finder`, per-repository settings, and `sortableFields` are supported. `className`
-may select `Numeric` or a compatible numeric paginator subclass. `SimplePaginator`
-is unsupported. Use explicit query aliases and the mount's `urlPrefix` instead of
-native paginator `scope`.
+may select `Numeric`, `Simple` or a compatible subclass for `PaginationState`.
+A `CursorPaginationState` requires a cursor paginator. Use query aliases and the
+mount's `urlPrefix` to distinguish listings. Native `scope` is unsupported.
 
-`PaginationState` has native typed PHP properties:
+Both types implement `PaginationStateInterface`. Each has one position field
+and shares the remaining controls.
 
 | Member              | Default                     | Behavior                                                      |
 | ------------------- | --------------------------- | ------------------------------------------------------------- |
-| `page: int`         | `1`                         | Current page, normalized against available results.           |
+| `page: int`         | `1`                         | Position for numeric and simple pagination.                   |
+| `cursor: string`    | `''`                        | Cursor position. An empty string starts at the beginning.     |
 | `sort: string`      | `''`                        | Public sort key; an empty key uses configured ordering.       |
 | `direction: string` | `'asc'`                     | Accepted sort direction.                                      |
 | `limit: int`        | `settings['limit']` or `20` | Accepted page size; writable only with `editableLimit: true`. |
@@ -375,6 +447,8 @@ Set a different initial selection with `defaults: ['sort' => 'title']`. For edit
 limits, the immutable initial page size comes from top-level `settings['limit']`;
 that writable selection takes precedence over per-call page-size defaults. Without
 `editableLimit`, the effective native settings choose the page size on each render.
+
+Only numbered positions accept a `page` default. Cursor listings always start with an empty cursor.
 
 Templates receive the typed `$paging` object. PHP uses `$this->paging->page`;
 browser expressions use `$server.state.paging.page`, and model bindings use `paging.page`.

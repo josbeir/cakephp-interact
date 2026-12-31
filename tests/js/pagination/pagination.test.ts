@@ -345,3 +345,35 @@ it('queues native link clicks with unsent drafts and preserves newer edits acros
   expect(location.search).toBe('?p=3');
   expect(marker.dataset.interactPagination).toContain('catalog');
 });
+
+it.each(['', 'opaque.token'])(
+  'accepts a declared cursor position %s',
+  (cursor) => {
+    const changes = { 'feed.cursor': cursor, 'feed.limit': 5 };
+    const { root, link } = fixture({ '/catalog?p=2': changes });
+    const { apply, failed } = listen(root, {
+      'feed.cursor': { type: 'string', nullable: false },
+      'feed.limit': { type: 'int', nullable: false },
+    });
+    expect(click(link).defaultPrevented).toBe(true);
+    expect(apply).toHaveBeenCalledWith(changes);
+    expect(failed).not.toHaveBeenCalled();
+  },
+);
+
+it.each([
+  { 'feed.cursor': 2 },
+  { 'feed.page': 2, 'feed.cursor': 'token' },
+  { 'feed.cursor': 'token', 'other.limit': 5 },
+  { 'other.cursor': 'token' },
+])('rejects invalid cursor targets %o', (changes) => {
+  const { root, link } = fixture({ '/catalog?p=2': changes });
+  const { apply, failed } = listen(root, {
+    'feed.cursor': { type: 'string', nullable: false },
+    'feed.page': { type: 'int', nullable: false },
+    'other.limit': { type: 'int', nullable: false },
+  });
+  expect(click(link).defaultPrevented).toBe(true);
+  expect(apply).not.toHaveBeenCalled();
+  expect(failed).toHaveBeenCalledOnce();
+});
