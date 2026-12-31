@@ -57,8 +57,8 @@ class EditorIsland extends Island
 
         try {
             $this->articles->get($this->articleId, 'ownedBy', ownerId: $identity['id']);
-        } catch (RecordNotFoundException) {
-            throw new ForbiddenException('Editing is not allowed.');
+        } catch (RecordNotFoundException $recordNotFoundException) {
+            throw new ForbiddenException('Editing is not allowed.', null, $recordNotFoundException);
         }
     }
 

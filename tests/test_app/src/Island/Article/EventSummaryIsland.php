@@ -56,8 +56,8 @@ class EventSummaryIsland extends Island
 
         try {
             $this->article = $this->articles->get($this->articleId, 'ownedBy', ownerId: $identity['id']);
-        } catch (RecordNotFoundException) {
-            throw new ForbiddenException('This article is not visible.');
+        } catch (RecordNotFoundException $recordNotFoundException) {
+            throw new ForbiddenException('This article is not visible.', null, $recordNotFoundException);
         }
     }
 
