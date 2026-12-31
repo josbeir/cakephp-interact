@@ -2,7 +2,7 @@ import { InferInterceptors, Magics, XDataContext } from "alpinejs";
 /**
  * Server-issued file metadata, without temporary paths or file contents.
  */
-interface UploadedFileInfo {
+export interface UploadedFileInfo {
   id: string;
   name: string;
   size: number;
@@ -10,14 +10,14 @@ interface UploadedFileInfo {
 /**
  * One local selection, with a stable identity throughout transfer and morphing.
  */
-interface UploadItem extends UploadedFileInfo {
+export interface UploadItem extends UploadedFileInfo {
   status: 'queued' | 'uploading' | 'ready' | 'failed';
   progress: number | null;
 }
 /**
  * Reactive feedback and explicit controls for one declared upload field.
  */
-interface UploadField {
+export interface UploadField {
   readonly pending: boolean;
   readonly progress: number | null;
   files: UploadItem[];
@@ -28,7 +28,7 @@ interface UploadField {
 /**
  * Replaceable boundary for controlled progress and cancellation tests.
  */
-type Uploader = (endpoint: string, csrf: string, payload: unknown, file: File, signal: AbortSignal, progress: (value: number | null) => void) => Promise<Response>;
+export type Uploader = (endpoint: string, csrf: string, payload: unknown, file: File, signal: AbortSignal, progress: (value: number | null) => void) => Promise<Response>;
 /** Delivery policy exported after application authorization. */
 interface Subscription {
   topic: string;
@@ -37,19 +37,19 @@ interface Subscription {
   private: boolean;
 }
 /** Subscription-only proof and the server-owned authorization endpoint. */
-interface RealtimeMetadata {
+export interface RealtimeMetadata {
   lease: string;
   endpoint: string;
   subscriptions: Subscription[];
 }
 /** Reactive feedback without exposing provider credentials. */
-interface RealtimeFeedback {
+export interface RealtimeFeedback {
   status: 'disabled' | 'connecting' | 'connected' | 'reconnecting' | 'error';
   stale: boolean;
   error: string | null;
 }
 /** Provider-neutral message routed by exact topic, independently of island IDs. */
-interface PushMessage {
+export interface PushMessage {
   version: 1;
   id: string;
   topic: string;
@@ -64,24 +64,24 @@ interface PushMessage {
   };
 }
 /** Expiring connection data interpreted only by its registered transport. */
-interface RealtimeGrant {
+export interface RealtimeGrant {
   driver: string;
   data: Record<string, unknown>;
   expires: number;
 }
 /** Transport events are scoped to one connection generation by the coordinator. */
-interface TransportCallbacks {
+export interface TransportCallbacks {
   receive(message: unknown): void;
   status(status: RealtimeFeedback['status'], error?: string): void;
 }
 /** A provider owns connection/reconnection mechanics and returns deterministic cleanup. */
-type RealtimeTransport = (grant: RealtimeGrant, callbacks: TransportCallbacks) => () => void;
+export type RealtimeTransport = (grant: RealtimeGrant, callbacks: TransportCallbacks) => () => void;
 /** Optional application-owned transports supplement the bundled Mercure adapter. */
-interface RealtimeOptions {
+export interface RealtimeOptions {
   transports?: Record<string, RealtimeTransport>;
 }
 /** The coordinator routes validated messages without coupling to DOM or Alpine. */
-interface RealtimeOwner {
+export interface RealtimeOwner {
   readonly id: string;
   readonly feedback: RealtimeFeedback;
   receive(message: PushMessage, subscriptions: Subscription[]): void;
@@ -90,36 +90,36 @@ interface RealtimeOwner {
 /**
  * Values accepted by the JSON transport, including nested lists and records.
  */
-type Json = null | boolean | number | string | Json[] | {
+export type Json = null | boolean | number | string | Json[] | {
   [key: string]: Json;
 };
 /**
  * Browser-visible props and state, indexed by their declared PHP property names.
  */
-type State = Record<string, Json>;
+export type State = Record<string, Json>;
 /**
  * Select accepted requests by action and, optionally, a complete argument tuple.
  *
  * Omitted actions match all requests; null selects synchronization only.
  */
-interface RequestTarget {
+export interface RequestTarget {
   action?: string | null;
   args?: Json[];
 }
 /**
  * Configure visual feedback without delaying execution or submission protection.
  */
-interface LoadingTarget extends RequestTarget {
+export interface LoadingTarget extends RequestTarget {
   delay?: number;
 }
 /**
  * Stable failure categories shared by application markup and request error handlers.
  */
-type FailureCode = 'snapshot_expired' | 'session_changed' | 'invalid_snapshot' | 'unauthenticated' | 'csrf_failed' | 'forbidden' | 'invalid_request' | 'upload_too_large' | 'server_error' | 'http_error' | 'network_error' | 'unexpected_redirect' | 'invalid_response' | 'client_error' | 'cancelled';
+export type FailureCode = 'snapshot_expired' | 'session_changed' | 'invalid_snapshot' | 'unauthenticated' | 'csrf_failed' | 'forbidden' | 'invalid_request' | 'upload_too_large' | 'server_error' | 'http_error' | 'network_error' | 'unexpected_redirect' | 'invalid_response' | 'client_error' | 'cancelled';
 /**
  * Safe request feedback; retry means a fresh explicit attempt, never automatic replay.
  */
-interface RequestFailure {
+export interface RequestFailure {
   readonly code: FailureCode;
   readonly message: string;
   readonly status: number | null;
@@ -130,7 +130,7 @@ interface RequestFailure {
  *
  * A redirect result confirms navigation was requested. A renderable 422 response is accepted successfully and supplies field errors separately.
  */
-type RequestResult = {
+export type RequestResult = {
   readonly ok: true;
 } | {
   readonly ok: false;
@@ -142,7 +142,7 @@ type RequestResult = {
  * Editing state creates a draft. Calling sync() or call() sends it through the
  * island's queue; synchronization alone never implies application persistence.
  */
-interface IslandBridge {
+export interface IslandBridge {
   realtime: RealtimeFeedback;
   /** Receive a validated, island-scoped provisional message from a custom transport adapter. */
   receiveStream(message: unknown): void;
@@ -183,18 +183,18 @@ interface IslandBridge {
 /**
  * Replaceable HTTP boundary used by the runtime and controlled transport tests.
  */
-type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
+export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 /**
  * Morph markup while retaining the owned root, local Alpine state, and child islands.
  */
-type Patcher = (root: HTMLElement, replacement: HTMLElement) => void;
+export type Patcher = (root: HTMLElement, replacement: HTMLElement) => void;
 /**
  * Type an Alpine data object used inside an Interact island.
  *
  * The object is returned unchanged. Alpine supplies its magics and Interact
  * resolves `$server` from the closest island when the component runs.
  */
-declare function defineIslandComponent<T extends object>(data: T & XDataContext & ThisType<InferInterceptors<T> & XDataContext & Magics<T> & {
+export declare function defineIslandComponent<T extends object>(data: T & XDataContext & ThisType<InferInterceptors<T> & XDataContext & Magics<T> & {
   $server: IslandBridge;
 }>): T;
-export { Uploader as C, UploadedFileInfo as S, RealtimeOwner as _, Json as a, UploadField as b, RequestFailure as c, State as d, PushMessage as f, RealtimeOptions as g, RealtimeMetadata as h, IslandBridge as i, RequestResult as l, RealtimeGrant as m, FailureCode as n, LoadingTarget as o, RealtimeFeedback as p, Fetcher as r, Patcher as s, defineIslandComponent as t, RequestTarget as u, RealtimeTransport as v, UploadItem as x, TransportCallbacks as y };
+export {};

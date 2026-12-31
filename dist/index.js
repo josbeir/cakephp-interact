@@ -1,6 +1,6 @@
-import { defineIslandComponent } from "./component.js";
 import morph from "@alpinejs/morph";
 import { createParser } from "eventsource-parser";
+import { defineIslandComponent } from "./component.js";
 
 // resources/ts/state/values.ts
 /**
@@ -598,7 +598,7 @@ function timingDefaults(value = {}) {
 	].includes(key))) throw new Error("Invalid Interact browser defaults.");
 	return Object.freeze({
 		debounce: duration("debounce" in defaults ? defaults.debounce : defaultTiming.debounce, 0, 6e4),
-		pollInterval: duration("pollInterval" in defaults ? defaults.pollInterval : defaultTiming.pollInterval, 1, 2147483647),
+		pollInterval: duration("pollInterval" in defaults ? defaults.pollInterval : defaultTiming.pollInterval, 1, 0x7fffffff),
 		loadingDelay: duration("loadingDelay" in defaults ? defaults.loadingDelay : defaultTiming.loadingDelay, 0, 6e4)
 	});
 }
@@ -689,7 +689,7 @@ function write(value, name, replacement) {
 */
 function isArrayIndex(value) {
 	const number = Number(value);
-	return Number.isInteger(number) && number >= 0 && number < 4294967295 && String(number) === value;
+	return Number.isInteger(number) && number >= 0 && number < 0xffffffff && String(number) === value;
 }
 /**
 * Use the proxy's set trap so Alpine observes edits, including newly created containers.
@@ -5848,7 +5848,7 @@ function pollBinding(modifiers, defaultInterval = 5e3) {
 		if (durationSeen || !/^\d+(?:ms|s)$/.test(modifier)) throw new Error("Use one polling duration and an optional .visible modifier.");
 		const milliseconds = modifier.endsWith("ms");
 		interval = Number(modifier.slice(0, milliseconds ? -2 : -1)) * (milliseconds ? 1 : 1e3);
-		if (!Number.isSafeInteger(interval) || interval < 1 || interval > 2147483647) throw new Error("Polling intervals must be from 1 to 2147483647 milliseconds.");
+		if (!Number.isSafeInteger(interval) || interval < 1 || interval > 0x7fffffff) throw new Error("Polling intervals must be from 1 to 2147483647 milliseconds.");
 		durationSeen = true;
 	}
 	return {

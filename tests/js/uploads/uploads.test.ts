@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { mountClient } from '../support/mount';
 import type { Fetcher, IslandResponse } from '../../../resources/ts/types';
 import type {
