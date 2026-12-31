@@ -80,7 +80,7 @@ class TemplateView extends View
     {
         $helper = $this->loadHelper('Paginator');
         if (!$helper instanceof PaginatorHelper) {
-            throw new LogicException('Island Paginator helpers must extend Interact\\View\\Helper\\PaginatorHelper.');
+            throw new LogicException('Island Paginator helpers must extend ' . PaginatorHelper::class . '.');
         }
 
         $previous = [

@@ -19,11 +19,11 @@ class FailureHttpTest extends HttpTestCase
         Configure::write('Error.log', false);
         $mount = $this->mounted(4, '/playground');
         foreach ([
-            ['server',          500, 'server_error'],
-            ['unavailable',     503, 'server_error'],
+            ['server', 500, 'server_error'],
+            ['unavailable', 503, 'server_error'],
             ['unauthenticated', 401, 'unauthenticated'],
-            ['expired',         409, 'snapshot_expired'],
-            ['session',         409, 'session_changed'],
+            ['expired', 409, 'snapshot_expired'],
+            ['session', 409, 'session_changed'],
         ] as [$failure, $status, $code]) {
             $this->update(['snapshot' => $mount['snapshot'], 'action' => 'simulate', 'args' => [$failure]]);
             $this->assertResponseCode($status);

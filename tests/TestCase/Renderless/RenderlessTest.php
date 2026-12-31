@@ -205,7 +205,7 @@ class RenderlessTest extends UploadStorageTestCase
     {
         $effects = new ActionEffects();
         try {
-            $effects->capture(static function () use ($effects): void {
+            $effects->capture(static function () use ($effects): never {
                 $effects->skipRender();
                 throw new RuntimeException('Failed action');
             });

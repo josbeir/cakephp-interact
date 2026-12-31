@@ -1350,12 +1350,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/cakephp/mago-rules.git",
-                "reference": "39238ab825e03e4aa1186cce200bcbf0fc48114b"
+                "reference": "22cebe51a8a0afa03068b70243d4a39630d04c88"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/cakephp/mago-rules/zipball/39238ab825e03e4aa1186cce200bcbf0fc48114b",
-                "reference": "39238ab825e03e4aa1186cce200bcbf0fc48114b",
+                "url": "https://api.github.com/repos/cakephp/mago-rules/zipball/22cebe51a8a0afa03068b70243d4a39630d04c88",
+                "reference": "22cebe51a8a0afa03068b70243d4a39630d04c88",
                 "shasum": ""
             },
             "require": {
@@ -1381,8 +1381,8 @@
                 "issues": "https://github.com/cakephp/mago-rules/issues",
                 "source": "https://github.com/cakephp/mago-rules/tree/main"
             },
-            "time": "2026-12-09T06:26:51+00:00",
-            "published-time": "2026-12-09T06:26:55+00:00"
+            "time": "2026-12-26T13:06:28+00:00",
+            "published-time": "2026-12-26T13:06:33+00:00"
         },
         {
             "name": "cakephp/twig-view",
